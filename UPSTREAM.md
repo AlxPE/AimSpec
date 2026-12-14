@@ -22,4 +22,4 @@ The framework includes no adopting project's PRD, product records, credentials, 
 4. Run build, TypeScript, lint, upstream compatibility checks and `test/aimspec` tests. Test the actual packed package in a clean project, including update/conflict behavior.
 5. Update this base record and the changelog. Create an AimSpec version/tag and GitHub release after verification.
 
-AimSpec versions are independent of upstream versions. This fork is not an official OpenSpec release and does not imply endorsement by FISSION AI INC. Its project policies guide agents; they are not autonomous reviewers or universal CLI gates.
+AimSpec versions are independent of upstream versions. Release tags use `aimspec-v<version>` so inherited upstream tags remain unchanged. This fork is not an official OpenSpec release and does not imply endorsement by FISSION AI INC. Its project policies guide agents; they are not autonomous reviewers or universal CLI gates.

@@ -17,7 +17,7 @@ A completed change should leave the product brief current. The agent should also
 Requires **Node.js 22.20.0 or later**. Install the preview package from GitHub Releases:
 
 ```sh
-npm install --global https://github.com/AlxPE/AimSpec/releases/download/v0.1.0/alxpe-aimspec-0.1.0.tgz
+npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.1.0/alxpe-aimspec-0.1.0.tgz
 ```
 
 Then initialize a project. This example uses Codex:
