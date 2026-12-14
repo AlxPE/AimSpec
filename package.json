@@ -1,6 +1,6 @@
 {
   "name": "@alxpe/aimspec",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "OpenSpec with PRD reconciliation and configurable specialist guidance",
   "keywords": [
     "openspec",
@@ -53,7 +53,6 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
-    "prepare": "node build.js",
     "prepublishOnly": "node -e 'console.error(\"Use the documented GitHub release process. Registry publication is not configured.\");process.exit(1)'",
     "check:pack-version": "node scripts/pack-version-check.mjs",
     "release": "pnpm run release:ci",

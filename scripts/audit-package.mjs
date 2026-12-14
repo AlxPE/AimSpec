@@ -23,6 +23,11 @@ const credentials = [
   /\b(?:sk_live_|sk-proj-)[A-Za-z0-9_-]{20,}\b/,
 ];
 
+export function assertNoPackHooks(manifest) {
+  const hooks = ['prepack', 'prepare', 'postpack'].filter(name => manifest.scripts?.[name]);
+  if (hooks.length) throw new Error(`Package audit requires a lifecycle-free release manifest; remove ${hooks.join(', ')} and build explicitly first.`);
+}
+
 export function auditEntries(entries, readFile) {
   const findings = [];
   const seen = new Set();
@@ -45,6 +50,7 @@ export function auditEntries(entries, readFile) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  assertNoPackHooks(JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')));
   const output = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
     ['pack', '--dry-run', '--ignore-scripts', '--json'], { cwd: packageRoot, encoding: 'utf8', shell: process.platform === 'win32' });
   const [pack] = JSON.parse(output);

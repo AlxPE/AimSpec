@@ -2,7 +2,7 @@
 
 AimSpec extends OpenSpec with PRD reconciliation and configurable specialist support.
 
-An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. Preview release: **0.1.1**.
+An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. Preview release: **0.1.2**.
 
 ## Why AimSpec
 
@@ -61,7 +61,7 @@ In Codex, prefix a skill name with `$`. **Core** skills are installed by default
 Use this if you prefer terminal setup, or let your agent run it. Requires **Node.js 22.20.0+**.
 
 ```sh
-npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.1.1/alxpe-aimspec-0.1.1.tgz
+npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.1.2/alxpe-aimspec-0.1.2.tgz
 cd your-project
 aimspec init --tools codex --scope project
 aimspec configure --prd docs/PRD.md
