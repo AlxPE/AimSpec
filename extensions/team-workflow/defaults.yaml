@@ -1,0 +1,38 @@
+context: |
+  AimSpec team workflow: read openspec/aimspec.json and openspec/extensions/aimspec/specialists/routing-policy.md.
+  For explore/propose/specs/design/apply/verify/reconcile/archive, select relevant expertise with aimspec specialists --stage <stage> --risk <low|medium|high> --json. Read selected role contracts and any configured local skills. Do not claim a skill or independent review was used unless it actually was.
+  PRD reconciliation updates product-level summaries or records specific no-impact. Ask the owner about ambiguous affected requirements and wait before finalizing them or closing the change. Preserve labeled, unrelated open decisions.
+lifecycle:
+  actions:
+    aimspec-specialists:
+      title: Select relevant specialist perspectives
+      description: Use the smallest relevant set of configured roles for this work and risk.
+      instructions: |
+        Read openspec/extensions/aimspec/specialists/routing-policy.md and openspec/aimspec.json.
+        Run aimspec specialists --stage propose before planning, or --stage apply before implementation, with the assessed risk, a short topic and --json. Keep any selected --store flag.
+        Read the selected built-in role contracts and configured skill paths. Missing required bindings block the affected work; ask the owner rather than installing a skill or guessing. Role selection does not spawn agents or prove independent review.
+    aimspec-reconcile-prd:
+      title: Reconcile the product PRD
+      description: Update the product summary or record reviewed no-impact before closing.
+      instructions: |
+        Read openspec/extensions/aimspec/prd/policy.md and the PRD bindings in openspec/aimspec.json.
+        If no PRD is bound, ask the owner to select existing documents or explicitly authorize creating one. Do not fabricate product requirements. Use aimspec configure --prd <existing-project-relative-path> after selection, preserving any --store flag.
+        Review the final authorized change, relevant implementation/tests and configured PRDs. Run aimspec specialists --stage reconcile with the assessed risk and --json, then use the selected product perspective and configured skills.
+        Update affected PRD summaries at product level or record specific no-impact; retain deeper behavior in OpenSpec. Keep functional IDs, platform scope and proposed/approved/implemented/verified/released distinctions. There is no fixed page cap.
+        Ask the owner when affected PRD/feature intent is ambiguous or conflicting, using an interactive questionnaire when available with a recommended answer and useful alternatives. Wait for the answer before finalizing affected meaning or closing the change. Code presence, assumed defaults, elapsed time and a no-impact label are not answers. Independent work may continue.
+        Quickly review the whole PRD for coverage, contradictions, terminology, roles/platforms, design/rules alignment and honest status. Record passed, fixed or blocked in the existing change review; do not create parallel requirements or decision registers.
+        Author prd-review.json in the selected active change with outcome, rationale, sections, inputs, consistency and clarification. Mark final tasks complete, then run aimspec review record <change> and aimspec review check <change>, preserving any --store flag. Blocked consistency or clarification cannot be recorded as closure-ready. Do not recapture stale hashes without reassessing semantics.
+        These are agent instructions and named-input freshness checks, not autonomous PRD generation, proof of tests or universal archive enforcement. Raw/manual archive paths can bypass this workflow.
+  triggers:
+    - on: change.create.before
+      action: aimspec-specialists
+      mode: auto
+    - on: change.apply.before
+      action: aimspec-specialists
+      mode: auto
+    - on: change.apply.completed
+      action: aimspec-reconcile-prd
+      mode: auto
+    - on: change.archive.before
+      action: aimspec-reconcile-prd
+      mode: auto

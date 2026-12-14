@@ -1,0 +1,103 @@
+# Configure AimSpec
+
+AimSpec is a preview fork based on OpenSpec v2.4.1. Install a tagged GitHub release, then initialize in an existing project directory:
+
+```sh
+aimspec init --tools codex --scope project
+aimspec configure --prd docs/PRD.md
+```
+
+Use an existing project-relative PRD path. For a new product, agree the brief and have the agent draft its PRD before binding it. Initial setup creates no product requirements. Other upstream tool IDs can be selected instead of Codex. Keep `openspec-*` skill names; their terminal commands use `aimspec`.
+
+## What is installed
+
+| Path | Purpose |
+| --- | --- |
+| `openspec/config.yaml` (or existing `.yml`) | Existing schema/context/rules plus namespaced AimSpec context and lifecycle wiring |
+| `openspec/aimspec.json` | Editable PRD paths, role bindings and review-risk settings |
+| `openspec/extensions/aimspec/` | Versioned generic policies, role contracts, checker and installation manifest |
+| `.agents/skills/openspec-*/` | Standard selected upstream workflow skills, with AimSpec executable references |
+| `openspec/changes/<change>/prd-review.json` | Agent-authored assessment plus captured content identity |
+
+Product PRDs and actual specialist skills stay in the adopting project. AimSpec does not install external skill libraries or add project instructions to `AGENTS.md`.
+
+## PRD bindings
+
+The default `prd.documents` list is empty. `aimspec configure --prd <path> [more-paths...]` validates existing files inside the selected project, then replaces that list while retaining the rest of the binding. It creates no PRD. Multiple documents can include a main product summary and an explicitly selected AI-feature PRD.
+
+At completion the agent updates affected product-level summaries or records specific no-impact, keeps deeper detail in its existing authority, and briefly checks the whole PRD for consistency. If affected requirements or feature intent are ambiguous, it asks the owner and waits before finalizing or closing. Unrelated labeled decisions remain open until a change depends on them. There is no fixed page limit.
+
+Read the installed `prd/policy.md` for the assessment format. A record must include `outcome`, `rationale`, reviewed `sections`, external `inputs`, `consistency` (`passed` or `fixed`) and `clarification` (`not-needed` or `resolved`, with a summary). Blocked consistency/clarification fails. Mark final tasks complete before capturing:
+
+```sh
+aimspec review record my-change
+aimspec review check my-change
+```
+
+Checks bind configured PRDs, policy/config/assets, all change files and named external inputs. They establish content identity, not semantic truth, full input selection, actual owner approval or test/release readiness. Changed content requires semantic reassessment before recapture. Archived records preserve their original paths as historical evidence; checks operate on active changes.
+
+## Specialist bindings
+
+Edit `openspec/aimspec.json`. Built-in contracts supply lightweight product, engineering and review perspectives. `skill: null` uses that contract; a configured skill must be a project-relative file that has been reviewed for provenance/license, dependencies, permissions and side effects.
+
+```json
+{
+  "version": 1,
+  "prd": {
+    "documents": ["docs/PRD.md"],
+    "policy": "openspec/extensions/aimspec/prd/policy.md"
+  },
+  "specialists": {
+    "enabled": true,
+    "independentReviewRisks": ["high"],
+    "roles": {
+      "product": {"skill": null},
+      "engineering": {"skill": ".agents/skills/team-engineering/SKILL.md"},
+      "review": {"skill": null},
+      "database": {
+        "skill": ".agents/skills/team-database/SKILL.md",
+        "stages": ["design", "apply", "verify"],
+        "topics": ["database", "migration"],
+        "required": true
+      }
+    }
+  }
+}
+```
+
+Example skill paths must exist before selecting those roles. Custom roles declare `stages` and either a local skill or `instructions`; optional `topics` further limit selection. `required: true` rejects a missing/null skill when selected. Set a role's `enabled: false` to disable it, or `specialists.enabled: false` to disable routing. High-risk work requires a review role by default; disabling that role produces a setup error rather than silently waiving review. Risk thresholds are project policy and can be configured deliberately.
+
+```sh
+aimspec specialists --stage apply --risk medium --topic database --json
+```
+
+Stages: `explore`, `propose`, `specs`, `design`, `apply`, `verify`, `reconcile`, `archive`. Product defaults cover explore/propose/specs/reconcile; engineering covers design/apply; review covers verify/archive and risks requiring independent review. Risk values: low, medium, high.
+
+Selection returns instructions and paths. The agent must read and actually use them. One coordinating agent is the default; separate reviewer agents require authorization under the project's adopted policy. The command does not launch agents, install skills or prove independence.
+
+## Updates and existing projects
+
+Install the next AimSpec release, then run `aimspec update --force` in each project. `--force` makes upstream skill refresh non-interactive; AimSpec still refuses conflicting edits to its managed policies/context/actions/triggers. Its installer preflights before upstream init/update and writes its bundle after success. Repeated setup is idempotent. Unrelated YAML, project bindings and user skill files are preserved. For deliberately edited managed files, retain your edits and resolve the reported conflict before retrying; no silent overwrite option is provided.
+
+The normal upstream CLI also supports tool/global skill configuration. AimSpec defaults to project scope for team reproducibility. Do not use the official upstream self-upgrader for this fork; install the next AimSpec release from its GitHub release page. Shell-completion generation/installation and upstream feedback submission are disabled in this preview because those inherited commands target the official executable/repository. Report issues in the AimSpec repository. Some inherited diagnostics still use OpenSpec terminology; the supported quick-start and generated JSON/skill instructions use the AimSpec executable.
+
+## Separate OpenSpec stores
+
+Root resolution follows upstream project/store selection, never the globally installed package directory. Installing integrations in a pointer project does not silently change its external store. Configure that store explicitly:
+
+```sh
+aimspec setup --store team-planning
+aimspec configure --store team-planning --prd docs/PRD.md
+aimspec specialists --store team-planning --stage reconcile --risk medium
+aimspec review check my-change --store team-planning
+```
+
+Keep the selected `--store` flag on follow-up commands. Files and bindings resolve inside that selected root. Cross-root/symlink escapes are rejected; no automatic access to another code repository is granted.
+
+## Enforcement boundaries
+
+Lifecycle hooks supply instructions to the coding agent. They do not run a background PRD writer, a specialist process or an enforced universal archive gate. Raw CLI/manual moves can bypass the agent workflow. Use review evidence plus project CI/release policy for stronger guarantees.
+
+## Maintainers
+
+Use Node.js 22.20.0+ and the pinned pnpm lockfile. Install with `pnpm install --frozen-lockfile --ignore-scripts`, then run `node build.js`, TypeScript, lint and relevant tests. Before tagging a release, test `npm pack` output in a clean directory. See `UPSTREAM.md` for base updates and licensing.

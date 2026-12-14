@@ -1,3 +1,4 @@
+import { aimSpecReferences } from '../../aimspec/references.js';
 /**
  * Skill Generation Utilities
  *
@@ -152,16 +153,16 @@ export function generateSkillContent(
   generatedByVersion: string,
   transformInstructions?: (instructions: string) => string
 ): string {
-  const instructions = transformInstructions
+  const instructions = aimSpecReferences(transformInstructions
     ? transformInstructions(template.instructions)
-    : template.instructions;
+    : template.instructions);
 
   return `---
 name: ${template.name}
 description: ${template.description}
-allowed-tools: ${OPENSPEC_CLI_ALLOWED_TOOLS}
+allowed-tools: ${aimSpecReferences(OPENSPEC_CLI_ALLOWED_TOOLS)}
 license: ${template.license || 'MIT'}
-compatibility: ${template.compatibility || 'Requires openspec CLI.'}
+compatibility: ${aimSpecReferences(template.compatibility || 'Requires openspec CLI.')}
 metadata:
   author: ${template.metadata?.author || 'openspec'}
   version: "${template.metadata?.version || '1.0'}"
@@ -193,7 +194,7 @@ export function generateSkillFiles(
   }
   const digest = createHash('sha256');
   for (const [file, text] of references) {
-    const content = transformInstructions ? transformInstructions(text) : text;
+    const content = aimSpecReferences(transformInstructions ? transformInstructions(text) : text);
     files.set(`references/${file}`, content);
     digest.update(`${file}\n${content}\n`);
   }

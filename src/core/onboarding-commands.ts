@@ -1,3 +1,4 @@
+import { aimSpecReferences } from '../aimspec/references.js';
 /**
  * Onboarding command hints.
  *
@@ -78,6 +79,6 @@ export function formatOptionalWorkflowsNote(
   // naming a second command here would be one step too many.
   return [
     `Note: ${missing.length} more ${label} available (${missing.join(', ')}).`,
-    `Add ${pronoun} with \`openspec config profile\`.`,
+    aimSpecReferences(`Add ${pronoun} with \`openspec config profile\`.`),
   ];
 }

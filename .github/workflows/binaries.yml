@@ -7,9 +7,9 @@ name: Binaries
 # covers the change, and a release re-verifies before upload.
 on:
   pull_request:
-    branches: [main]
+    branches: [ main ]
   release:
-    types: [published]
+    types: [ published ]
   workflow_dispatch:
     inputs:
       tag:
@@ -49,6 +49,7 @@ jobs:
         id: classify
         if: github.event_name == 'pull_request'
         run: node scripts/ci/classify-changes.mjs "HEAD^1"
+    if: ${{ github.repository == 'Fission-AI/OpenSpec' }}
 
   # Built on Windows because only there can Bun label the executables as
   # OpenSpec (name, publisher, version). Unlabeled they still say "Bun", which
@@ -58,7 +59,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: ${{ github.repository == 'Fission-AI/OpenSpec' && (needs.changes.outputs.code == 'true') }}
     defaults:
       run:
         shell: bash
@@ -108,8 +109,8 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [changes, windows]
-    if: needs.changes.outputs.code == 'true'
+    needs: [ changes, windows ]
+    if: ${{ github.repository == 'Fission-AI/OpenSpec' && (needs.changes.outputs.code == 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -369,11 +370,12 @@ jobs:
             bash scripts/binary/e2e.sh "$bin" ${SHARD:+"--shard=$SHARD"}
             OPENSPEC_DOWNLOAD_URL=http://127.0.0.1:8766 bash scripts/binary/install-check.sh "$bin"
           fi
+    if: ${{ github.repository == 'Fission-AI/OpenSpec' }}
 
   release:
     name: Attach to release
     needs: verify
-    if: github.repository == 'Fission-AI/OpenSpec' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch')
+    if: ${{ github.repository == 'Fission-AI/OpenSpec' && (github.repository == 'Fission-AI/OpenSpec' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

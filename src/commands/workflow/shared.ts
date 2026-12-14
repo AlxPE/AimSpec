@@ -1,3 +1,4 @@
+import { aimSpecJson } from '../../aimspec/references.js';
 /**
  * Shared Types and Utilities for Artifact Workflow Commands
  *
@@ -105,7 +106,7 @@ export { DEFAULT_SCHEMA } from './default-schema.js';
 // -----------------------------------------------------------------------------
 
 export function printJson(payload: unknown): void {
-  console.log(JSON.stringify(payload, null, 2));
+  console.log(JSON.stringify(aimSpecJson(payload), null, 2));
 }
 
 export function statusFromError(error: unknown): ChangeCommandStatus {

@@ -2,12 +2,13 @@ name: Release
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch: # manually cut a beta prerelease from main
+    branches: [ main ]
+  workflow_dispatch:
+    # manually cut a beta prerelease from main
 
-# Floor for both jobs. The prepare job widens this to pull-requests: write for
-# the Version Packages PR; the beta job only tags/releases + publishes via OIDC
-# and needs no PR access, so it inherits this narrower default.
+    # Floor for both jobs. The prepare job widens this to pull-requests: write for
+    # the Version Packages PR; the beta job only tags/releases + publishes via OIDC
+    # and needs no PR access, so it inherits this narrower default.
 permissions:
   contents: write
   id-token: write # Required for npm OIDC trusted publishing
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   prepare:
-    if: github.repository == 'Fission-AI/OpenSpec' && github.event_name == 'push'
+    if: ${{ github.repository == 'Fission-AI/OpenSpec' && (github.repository == 'Fission-AI/OpenSpec' && github.event_name == 'push') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -68,16 +69,16 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           # npm authentication handled via OIDC trusted publishing (no token needed)
 
-  # Manually-dispatched beta prerelease from main: version is the next stable
-  # release per pending changesets with a -beta.N suffix (e.g. v1.6.0-beta.1),
-  # published to npm under the `beta` dist-tag and posted as a prerelease-flagged
-  # GitHub Release. Changesets are left unconsumed, so the stable flow above is
-  # unaffected. This job lives in this file because npm trusted publishing
-  # authorizes a single workflow file per package.
-  #
-  # Users opt in with: npm install -g @fission-ai/openspec@beta
+          # Manually-dispatched beta prerelease from main: version is the next stable
+          # release per pending changesets with a -beta.N suffix (e.g. v1.6.0-beta.1),
+          # published to npm under the `beta` dist-tag and posted as a prerelease-flagged
+          # GitHub Release. Changesets are left unconsumed, so the stable flow above is
+          # unaffected. This job lives in this file because npm trusted publishing
+          # authorizes a single workflow file per package.
+          #
+          # Users opt in with: npm install -g @fission-ai/openspec@beta
   beta:
-    if: github.repository == 'Fission-AI/OpenSpec' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: ${{ github.repository == 'Fission-AI/OpenSpec' && (github.repository == 'Fission-AI/OpenSpec' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,3 +1,4 @@
+import { aimSpecReferences } from '../aimspec/references.js';
 /**
  * Init Command
  *
@@ -1526,7 +1527,7 @@ export class InitCommand {
     } else if (activeWorkflows.includes('new')) {
       printStartHints('/opsx:new');
     } else {
-      console.log("Done. Run 'openspec config profile' to configure your workflows.");
+      console.log(aimSpecReferences("Done. Run 'openspec config profile' to configure your workflows."));
       advertisedAnInvocation = false;
     }
 
@@ -1549,8 +1550,8 @@ export class InitCommand {
 
     // Links
     console.log();
-    console.log(`Learn more: ${chalk.cyan('https://github.com/Fission-AI/OpenSpec')}`);
-    console.log(`Feedback:   ${chalk.cyan('https://github.com/Fission-AI/OpenSpec/issues')}`);
+    console.log(`Learn more: ${chalk.cyan(process.env.AIMSPEC_MODE === '1' ? 'https://github.com/AlxPE/AimSpec' : 'https://github.com/Fission-AI/OpenSpec')}`);
+    console.log(`Feedback:   ${chalk.cyan(process.env.AIMSPEC_MODE === '1' ? 'https://github.com/AlxPE/AimSpec/issues' : 'https://github.com/Fission-AI/OpenSpec/issues')}`);
 
     // Restart instruction for successfully configured IDE/editor-resident tools
     // with a supported surface under the active delivery. The rule and wording live in

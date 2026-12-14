@@ -1,0 +1,9 @@
+AimSpec is based on OpenSpec v2.4.1.
+OpenSpec: Copyright (c) 2025 FISSION AI INC and credited contributors.
+Upstream: https://github.com/Fission-AI/OpenSpec
+The complete upstream MIT license is preserved in LICENSE.
+
+AimSpec additions: Copyright (c) 2026 AimSpec contributors, licensed under MIT.
+AimSpec is independently maintained and is not an official OpenSpec release.
+Third-party dependencies retain their own licenses. No third-party specialist
+skill library is bundled; local skill bindings remain each project's choice.

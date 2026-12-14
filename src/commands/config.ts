@@ -116,7 +116,7 @@ function spawnEditor(editor: string, filePath: string): ChildProcess {
     throw new Error('the value is blank');
   }
   const [program, ...args] = words;
-  return loadSpawn()(program, [...args, filePath], { stdio: 'inherit', shell: false });
+  return loadSpawn()(program, [...args, filePath], { stdio: 'inherit', shell: false, env: { ...process.env } });
 }
 
 /** Runs the editor on `filePath` and resolves once it has closed or failed to start. */

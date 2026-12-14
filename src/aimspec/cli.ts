@@ -1,0 +1,98 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { program } from '../cli/index.js';
+import { resolveOpenSpecRoot } from '../core/root-selection.js';
+import { configurePrds } from './configuration.js';
+import { installAimSpec } from './install.js';
+import { selectSpecialists } from './specialists.js';
+
+async function selectedRoot(store?: string) {
+  const root = await resolveOpenSpecRoot({ startPath: process.cwd(), store });
+  if (root.source === 'implicit') throw new Error('No OpenSpec project selected; run aimspec init first.');
+  return root.path;
+}
+
+export async function runAimSpec(argv = process.argv) {
+  program.name('aimspec').description('AimSpec: OpenSpec with PRD reconciliation and configurable specialist guidance');
+  program.commands.find(c => c.name() === 'completion')?.description('Upstream shell completion is unavailable in the AimSpec preview');
+  program.commands.find(c => c.name() === 'feedback')?.description('AimSpec issue-reporting instructions')
+    .action(() => { throw new Error('Report AimSpec issues at https://github.com/AlxPE/AimSpec/issues; upstream feedback submission is disabled in this fork.'); });
+  program.hook('preAction', (_rootCommand, command) => {
+    let current = command;
+    while (current.parent) {
+      if (['completion', '__complete'].includes(current.name())) throw new Error('AimSpec shell completions are not available in this preview. Use aimspec --help.');
+      current = current.parent;
+    }
+  });
+  program.commands.find(c => c.name() === 'install')?.description('AimSpec update instructions (upstream self-upgrade disabled)').action(() => { throw new Error('Install AimSpec releases from https://github.com/AlxPE/AimSpec/releases; upstream self-upgrade is disabled in this fork.'); });
+  program.commands.find(c => c.name() === 'version')?.description('Report AimSpec and upstream base versions').action((options: {json?: boolean;check?:boolean}) => {
+    if (options.check) throw new Error('See https://github.com/AlxPE/AimSpec/releases for AimSpec updates.');
+    console.log(options.json ? JSON.stringify({ name: 'AimSpec', version: program.version(), upstream: '2.4.1' }) : `AimSpec ${program.version()} (OpenSpec 2.4.1)`);
+  });
+  program.hook('preAction', async (_rootCommand, command) => {
+    if (!['init', 'update'].includes(command.name())) return;
+    const target = path.resolve(command.args[0] ?? '.');
+    if (!fs.existsSync(target)) return; // Upstream reports invalid/nonexistent targets.
+    const configFile = ['config.yaml', 'config.yml'].map(name => path.join(target, 'openspec', name)).find(name => fs.existsSync(name));
+    if (configFile) {
+      const selected = await resolveOpenSpecRoot({startPath:target});
+      if (selected.path !== fs.realpathSync(target)) return; // Never mutate a store implicitly.
+    }
+    installAimSpec(target, {dryRun:true});
+  });
+  program.command('setup').description('Install AimSpec policies into an existing selected project/store')
+    .option('--store <id>', 'Selected OpenSpec store').option('--dry-run', 'Show planned changes without writing').option('--json', 'Output JSON')
+    .action(async (options: {store?:string;dryRun?:boolean;json?:boolean}) => {
+      const result = installAimSpec(await selectedRoot(options.store), {dryRun:options.dryRun});
+      console.log(options.json ? JSON.stringify(result, null, 2) : `AimSpec setup: ${result.changed.length} file(s) ${options.dryRun ? 'would change' : 'updated'}.`);
+    });
+  program.command('configure').description('Bind existing PRDs in the selected project')
+    .requiredOption('--prd <paths...>', 'Existing project-relative PRD paths').option('--store <id>', 'Selected OpenSpec store')
+    .action(async (options: {prd: string[];store?:string}) => {
+      const root = await selectedRoot(options.store);
+      const config = configurePrds(root, options.prd);
+      console.log(`PRD binding updated: ${config.prd.documents.join(', ')}`);
+    });
+  program.command('specialists').description('Select configured perspectives; runs no agents or external skills')
+    .requiredOption('--stage <stage>', 'explore, propose, specs, design, apply, verify, reconcile, archive')
+    .option('--risk <risk>', 'low, medium, high', 'medium').option('--topic <topic>', 'Short topic for conditional roles', '')
+    .option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
+    .action(async (options: {stage:string;risk:string;topic:string;store?:string;json?:boolean}) => {
+      const result = selectSpecialists(await selectedRoot(options.store), options.stage, options.risk, options.topic);
+      if (options.json) console.log(JSON.stringify(result, null, 2));
+      else {
+        console.log(`Specialists for ${result.stage} (${result.risk}): ${result.roles.map(r => r.id).join(', ') || 'disabled/none'}`);
+        for (const role of result.roles) {
+          console.log(`${role.id}: ${role.skill ?? role.contractPath ?? 'custom contract'}`);
+          console.log(role.instructions);
+        }
+        if (result.independentReviewRequired) console.log('Independent review required before closure; this command does not launch or attest a review.');
+      }
+    });
+  const review = program.command('review').description('Capture/check PRD review identity without generating prose');
+  for (const operation of ['record', 'check']) review.command(`${operation} <change>`).option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
+    .action(async (change: string, options: {store?:string;json?:boolean}) => {
+      const root = await selectedRoot(options.store);
+      const helperPath = fileURLToPath(new URL('../../extensions/team-workflow/prd/check.mjs', import.meta.url));
+      const helper = await import(pathToFileURL(helperPath).href);
+      const result = operation === 'record' ? helper.recordReview(root, change) : helper.checkReview(root, change);
+      console.log(options.json ? JSON.stringify(result, null, 2) : `PRD review ${operation === 'record' ? 'recorded' : 'current'}: ${change} (${result.outcome}).`);
+    });
+  program.hook('postAction', async (_rootCommand, command) => {
+    if (!['init', 'update'].includes(command.name())) return;
+    if (process.exitCode && process.exitCode !== 0) return;
+    const report = command.opts().json ? console.error : console.log;
+    const target = path.resolve(command.args[0] ?? '.');
+    if (!fs.existsSync(path.join(target, 'openspec/config.yaml')) && !fs.existsSync(path.join(target, 'openspec/config.yml'))) return;
+    const root = await resolveOpenSpecRoot({startPath:target});
+    if (root.path !== fs.realpathSync(target)) {
+      report('AimSpec store bindings were preserved. Run aimspec setup --store <id>, then aimspec configure --store <id> --prd <path> to configure the selected store explicitly.');
+      return;
+    }
+    const result = installAimSpec(root.path, {dryRun:Boolean(command.opts().dryRun)});
+    report(`AimSpec workflow: ${result.changed.length} file(s) ${command.opts().dryRun ? 'would change' : 'updated'}; project bindings preserved.`);
+    report('Select existing PRDs with: aimspec configure --prd <project-relative-path>');
+  });
+  await program.parseAsync(argv);
+}

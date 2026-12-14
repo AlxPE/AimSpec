@@ -2,13 +2,13 @@
   "$schema": "https://unpkg.com/@changesets/config/schema.json",
   "changelog": [
     "@changesets/changelog-github",
-    { "repo": "Fission-AI/OpenSpec" }
+    { "repo": "AlxPE/AimSpec" }
   ],
   "commit": false,
   "fixed": [],
   "linked": [],
   "access": "public",
-  "baseBranch": "main",
+  "baseBranch": "codex/aimspec",
   "updateInternalDependencies": "patch",
   "ignore": []
 }

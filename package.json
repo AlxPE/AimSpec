@@ -1,7 +1,7 @@
 {
-  "name": "@fission-ai/openspec",
-  "version": "2.4.1",
-  "description": "AI-native system for spec-driven development",
+  "name": "@alxpe/aimspec",
+  "version": "0.1.0",
+  "description": "OpenSpec with PRD reconciliation and configurable specialist guidance",
   "keywords": [
     "openspec",
     "specs",
@@ -9,13 +9,13 @@
     "ai",
     "development"
   ],
-  "homepage": "https://github.com/Fission-AI/OpenSpec",
+  "homepage": "https://github.com/AlxPE/AimSpec",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Fission-AI/OpenSpec"
+    "url": "https://github.com/AlxPE/AimSpec"
   },
   "license": "MIT",
-  "author": "FISSION AI INC",
+  "author": "AimSpec contributors",
   "type": "module",
   "packageManager": "pnpm@10.34.5",
   "publishConfig": {
@@ -28,7 +28,7 @@
     }
   },
   "bin": {
-    "openspec": "./bin/openspec.js"
+    "aimspec": "./bin/aimspec.js"
   },
   "files": [
     "dist",
@@ -36,7 +36,11 @@
     "schemas",
     "!dist/**/*.test.js",
     "!dist/**/__tests__",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "extensions",
+    "UPSTREAM.md",
+    "NOTICE",
+    "docs/aimspec.md"
   ],
   "scripts": {
     "lint": "eslint src/",
@@ -50,11 +54,12 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "prepare": "node build.js",
-    "prepublishOnly": "pnpm run build",
+    "prepublishOnly": "node -e 'console.error(\"Use the documented GitHub release process. Registry publication is not configured.\");process.exit(1)'",
     "check:pack-version": "node scripts/pack-version-check.mjs",
     "release": "pnpm run release:ci",
     "release:ci": "pnpm run check:pack-version && pnpm exec changeset publish",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "test:aimspec": "vitest run test/aimspec"
   },
   "engines": {
     "node": ">=22.20.0"
@@ -86,5 +91,8 @@
     "tinyglobby": "^0.2.17",
     "yaml": "^2.8.3",
     "zod": "^4.4.3"
-  }
+  },
+  "contributors": [
+    "FISSION AI INC and OpenSpec contributors (upstream)"
+  ]
 }
