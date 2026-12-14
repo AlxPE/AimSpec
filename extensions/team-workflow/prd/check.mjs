@@ -72,6 +72,26 @@ function changeFiles(root, dir, receiptFile, result = []) {
   return result;
 }
 
+function configuredSkillInputs(root, specialists) {
+  if (!specialists || typeof specialists.enabled !== 'boolean' || !specialists.roles ||
+      typeof specialists.roles !== 'object' || Array.isArray(specialists.roles)) {
+    fail('Invalid specialist binding configuration.');
+  }
+  if (!specialists.enabled) return [];
+  const inputs = new Map();
+  for (const [id, role] of Object.entries(specialists.roles)) {
+    if (!role || typeof role !== 'object' || Array.isArray(role)) fail(`Invalid specialist role: ${id}`);
+    if (role.enabled === false || role.skill === undefined || role.skill === null) continue;
+    try {
+      const file = snapshot(root, role.skill);
+      inputs.set(file.path, file);
+    } catch (error) {
+      fail(`Cannot read enabled specialist skill '${id}': ${error.message}. Restore its local binding or disable the unused role.`);
+    }
+  }
+  return [...inputs.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+
 function currentIdentity(root, change, metadata) {
   if (typeof change !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(change) || change === 'archive') {
     fail('Expected an active kebab-case change name.');
@@ -98,6 +118,7 @@ function currentIdentity(root, change, metadata) {
       policy: [snapshot(root, CONFIG), snapshot(root, config.policy), ...changeFiles(root, localPath(root, 'openspec/extensions/aimspec').full, null), snapshot(root, fs.existsSync(path.join(root, 'openspec/config.yaml')) ? 'openspec/config.yaml' : 'openspec/config.yml')],
       changeInputs,
       additionalInputs,
+      skillInputs: configuredSkillInputs(root, binding.specialists),
     },
   };
 }
@@ -112,7 +133,7 @@ export function recordReview(root, change) {
   const metadata = reviewMetadata(readJson(recordPath));
   const current = currentIdentity(root, change, metadata);
   const record = {
-    version: 1, change, ...metadata,
+    version: 2, change, ...metadata,
     reviewedAt: new Date().toISOString(),
     reviewSha256: hash(JSON.stringify(metadata)),
     ...current.identity,
@@ -128,7 +149,8 @@ export function checkReview(root, change) {
   plainReceipt(recordPath);
   const record = readJson(recordPath);
   const metadata = reviewMetadata(record);
-  if (record.version !== 1 || record.change !== change || typeof record.reviewedAt !== 'string' ||
+  if (record.version === 1) fail('Review lacks configured skill identity; reassess and record again after updating AimSpec.');
+  if (record.version !== 2 || record.change !== change || typeof record.reviewedAt !== 'string' ||
       !Number.isFinite(Date.parse(record.reviewedAt))) fail('Invalid review identity.');
   if (record.reviewSha256 !== hash(JSON.stringify(metadata))) fail('Review assessment changed; reconcile and record again.');
   const { identity } = currentIdentity(root, change, metadata);

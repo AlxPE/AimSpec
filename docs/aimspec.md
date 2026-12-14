@@ -21,6 +21,14 @@ Use an existing project-relative PRD path. For a new product, agree the brief an
 
 Product PRDs and actual specialist skills stay in the adopting project. AimSpec does not install external skill libraries or add project instructions to `AGENTS.md`.
 
+## Ordinary closure verification
+
+The default core profile keeps the upstream Verify skill optional. AimSpec's existing completion/archive lifecycle action still requests a brief acceptance-to-executed-check review before PRD recording: select the review perspective and link native acceptance/scenarios to commands or observations, outcomes and material gaps in existing tasks or verification evidence. Tiny changes may use one line. Reuse still-current executed evidence; rerun affected checks when inputs, scope, environment, failures or new risks justify it. No extra backlog, mandatory full team, custom requirements schema or universal test technology is added.
+
+For relevant UI/copy bugs, use focused rendered/DOM regressions and essential responsive checks; green model tests do not demonstrate rendered quality. Declare runner/browser dependencies and install commands. Use durable pinned framework/test sources rather than temporary paths in reusable manifests. Put screenshots/results in fresh per-change/run locations and link them from the existing authority; keep previous evidence intact.
+
+This is normal agent workflow discipline. Low-level archive can still bypass it, and a current PRD receipt is content identity, not application-test approval or proof of independent specialist execution. Failed or unexecuted material acceptance must remain honestly pending, with unavailable checks and other limits recorded.
+
 ## PRD bindings
 
 The default `prd.documents` list is empty. `aimspec configure --prd <path> [more-paths...]` validates existing files inside the selected project, then replaces that list while retaining the rest of the binding. It creates no PRD. Multiple documents can include a main product summary and an explicitly selected AI-feature PRD.
@@ -34,11 +42,11 @@ aimspec review record my-change
 aimspec review check my-change
 ```
 
-Checks bind configured PRDs, policy/config/assets, all change files and named external inputs. They establish content identity, not semantic truth, full input selection, actual owner approval or test/release readiness. Changed content requires semantic reassessment before recapture. Archived records preserve their original paths as historical evidence; checks operate on active changes.
+Checks bind configured PRDs, policy/config/assets, all change files, every enabled non-null local specialist skill binding and named external inputs. They establish content identity, not semantic truth, full input selection, actual owner approval or test/release readiness. Changed content requires semantic reassessment before recapture. Review records now use AimSpec receipt version 2 so older checkers cannot silently omit skill identity. After updating the CLI and project policies, reassess each affected older active review and record it once again; do not rewrite PRDs or archived historical receipts just to migrate the record. Archived records preserve their original paths as historical evidence; checks operate on active changes.
 
 ## Specialist bindings
 
-Edit `openspec/aimspec.json`. Built-in contracts supply lightweight product, engineering and review perspectives. `skill: null` uses that contract; a configured skill must be a project-relative file that has been reviewed for provenance/license, dependencies, permissions and side effects.
+Edit `openspec/aimspec.json`. Built-in contracts supply lightweight product, engineering and review perspectives. An omitted `skill` is treated as `null` in memory, so instructions-only custom roles need no placeholder field. `skill: null` uses that contract; a configured skill must be a project-relative file that has been reviewed for provenance/license, dependencies, permissions and side effects.
 
 ```json
 {
@@ -65,7 +73,17 @@ Edit `openspec/aimspec.json`. Built-in contracts supply lightweight product, eng
 }
 ```
 
+An instructions-only role can omit `skill`:
+
+```json
+{"stages":["apply"],"topics":["database"],"instructions":"Review transaction and migration safety."}
+```
+
 Example skill paths must exist before selecting those roles. Custom roles declare `stages` and either a local skill or `instructions`; optional `topics` further limit selection. `required: true` rejects a missing/null skill when selected. Set a role's `enabled: false` to disable it, or `specialists.enabled: false` to disable routing. High-risk work requires a review role by default; disabling that role produces a setup error rather than silently waiving review. Risk thresholds are project policy and can be configured deliberately.
+
+Review record/check snapshots the file contents of every enabled non-null local skill binding, even if this change's stage/topic does not select that role. Paths are normalized, sorted and deduplicated. Missing, unsafe, unreadable or oversized enabled bindings stop review record/check; disable an unused role or restore its reviewed local file. Disabled routing and disabled roles add no skill-file snapshots. Built-in and instructions-only null bindings add no external file; `required: true` is still checked when selecting a role.
+
+This conservative configured-skill identity does not prove those skills were selected, read or used. References/scripts/dependencies mentioned inside a skill are not followed automatically; include relevant files used during the change in the review's named `inputs`.
 
 ```sh
 aimspec specialists --stage apply --risk medium --topic database --json

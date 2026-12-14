@@ -1,4 +1,4 @@
-import { aimSpecJson } from '../../aimspec/references.js';
+import { aimSpecJson, aimSpecReferences } from '../../aimspec/references.js';
 /**
  * Shared Types and Utilities for Artifact Workflow Commands
  *
@@ -104,6 +104,10 @@ export { DEFAULT_SCHEMA } from './default-schema.js';
 // -----------------------------------------------------------------------------
 // Utility Functions
 // -----------------------------------------------------------------------------
+
+export function printText(text = ''): void {
+  console.log(aimSpecReferences(text));
+}
 
 export function printJson(payload: unknown): void {
   console.log(JSON.stringify(aimSpecJson(payload), null, 2));

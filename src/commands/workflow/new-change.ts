@@ -26,6 +26,7 @@ import { readProjectConfig } from '../../core/project-config.js';
 import {
   choosePresetForNewChange,
   printJson,
+  printText,
   statusFromError,
   validateSchemaExists,
 } from './shared.js';
@@ -89,12 +90,12 @@ function printCreatedChangeHuman(
     !isStoreSelectedRoot(root) && root.path === process.cwd()
       ? formatChangeLocation(toPlanningHome(root), payload.change.id)
       : payload.change.path;
-  console.log(`Created change '${payload.change.id}' at ${location}/`);
-  console.log(`Schema: ${payload.change.schema}`);
+  printText(`Created change '${payload.change.id}' at ${location}/`);
+  printText(`Schema: ${payload.change.schema}`);
   if (payload.change.preset) {
-    console.log(`Preset: ${payload.change.preset}`);
+    printText(`Preset: ${payload.change.preset}`);
   }
-  console.log(`Next: ${withStoreFlag(root, `openspec status --change ${payload.change.id}`)}`);
+  printText(`Next: ${withStoreFlag(root, `openspec status --change ${payload.change.id}`)}`);
 }
 
 /**
@@ -113,11 +114,11 @@ function printImplicitRootNotice(root: ResolvedOpenSpecRoot): void {
   const relative = path.relative(process.cwd(), openspecDir);
   const location = relative && !relative.startsWith('..') ? relative : openspecDir;
 
-  console.log();
-  console.log(
+  printText();
+  printText(
     chalk.dim(`Note: no OpenSpec root was found here, so one was created at ${location}/.`)
   );
-  console.log(
+  printText(
     chalk.dim(
       'Run `openspec init` to finish setting this project up, or delete that directory if you meant a different project.'
     )

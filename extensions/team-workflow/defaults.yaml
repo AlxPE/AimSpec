@@ -12,11 +12,12 @@ lifecycle:
         Run aimspec specialists --stage propose before planning, or --stage apply before implementation, with the assessed risk, a short topic and --json. Keep any selected --store flag.
         Read the selected built-in role contracts and configured skill paths. Missing required bindings block the affected work; ask the owner rather than installing a skill or guessing. Role selection does not spawn agents or prove independent review.
     aimspec-reconcile-prd:
-      title: Reconcile the product PRD
-      description: Update the product summary or record reviewed no-impact before closing.
+      title: Verify the change and reconcile the product PRD
+      description: Review acceptance against executed checks, then reconcile the product summary before closing.
       instructions: |
         Read openspec/extensions/aimspec/prd/policy.md and the PRD bindings in openspec/aimspec.json.
         If no PRD is bound, ask the owner to select existing documents or explicitly authorize creating one. Do not fabricate product requirements. Use aimspec configure --prd <existing-project-relative-path> after selection, preserving any --store flag.
+        First follow the lightweight closure verification in openspec/extensions/aimspec/prd/policy.md. Select the review perspective with aimspec specialists --stage verify and the assessed risk; map native acceptance to executed checks and material gaps in existing tasks/evidence. Do not infer rendered UI coverage from model tests or call unexecuted acceptance passed.
         Review the final authorized change, relevant implementation/tests and configured PRDs. Run aimspec specialists --stage reconcile with the assessed risk and --json, then use the selected product perspective and configured skills.
         Update affected PRD summaries at product level or record specific no-impact; retain deeper behavior in OpenSpec. Keep functional IDs, platform scope and proposed/approved/implemented/verified/released distinctions. There is no fixed page cap.
         Ask the owner when affected PRD/feature intent is ambiguous or conflicting, using an interactive questionnaire when available with a recommended answer and useful alternatives. Wait for the answer before finalizing affected meaning or closing the change. Code presence, assumed defaults, elapsed time and a no-impact label are not answers. Independent work may continue.
