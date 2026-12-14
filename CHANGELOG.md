@@ -1,5 +1,13 @@
 # AimSpec changelog
 
+## Unreleased
+
+- Make proportional acceptance-to-executed-check review visible in the existing default closure lifecycle, with relevant rendered regressions, declared tooling and per-change/run evidence. Preserve the native profile/schema, one product PRD, existing tasks and raw archive boundary.
+
+- Use the AimSpec executable in successful/blocked workflow JSON and human next-step instructions while preserving upstream output outside AimSpec mode.
+- Automatically fingerprint every enabled non-null local specialist skill file in review receipt version 2; reject missing/unsafe bindings and stale skills, ignore disabled roles/routing, and require reassessment of older active receipts.
+- Accept omitted skill fields for instructions-only custom roles; preserve explicit-type and required-skill validation.
+
 ## 0.1.2 - 2026-12-14
 
 - Keep source-install build support while capturing npm 10 lifecycle output so package-audit JSON remains valid.

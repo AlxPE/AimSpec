@@ -34,12 +34,14 @@ export function readAimSpecConfig(root: string): AimSpecConfig {
   }
   localFile(root, config.prd.policy);
   for (const [id, role] of Object.entries(config.specialists.roles)) {
-    if (!/^[a-z][a-z0-9-]*$/.test(id) || !role || (role.skill !== null && typeof role.skill !== 'string') ||
+    if (!/^[a-z][a-z0-9-]*$/.test(id) || !role || typeof role !== 'object' || Array.isArray(role) ||
+        (role.skill !== undefined && role.skill !== null && typeof role.skill !== 'string') ||
         (role.required !== undefined && typeof role.required !== 'boolean') ||
         (role.enabled !== undefined && typeof role.enabled !== 'boolean') ||
         (role.stages !== undefined && (!Array.isArray(role.stages) || role.stages.some(s => !STAGES.includes(s as Stage)))) ||
         (role.topics !== undefined && (!Array.isArray(role.topics) || role.topics.some(s => typeof s !== 'string' || !s))) ||
         (role.instructions !== undefined && typeof role.instructions !== 'string')) throw new Error(`Invalid specialist role: ${id}`);
+    if (role.skill === undefined) role.skill = null;
   }
   const risks = config.specialists.independentReviewRisks;
   if (risks !== undefined && (!Array.isArray(risks) || risks.some(r => !['low', 'medium', 'high'].includes(r)))) throw new Error('Invalid independent review risk levels.');

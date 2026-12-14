@@ -48,6 +48,7 @@ import {
 import {
   choosePresetForNewChange,
   printJson,
+  printText,
   statusFromError,
   validateChangeExists,
   validateSchemaExists,
@@ -186,7 +187,7 @@ export async function instructionsCommand(
     spinner?.stop();
 
     if (options.json) {
-      console.log(JSON.stringify({ ...instructions, root: toRootOutput(root) }, null, 2));
+      printJson({ ...instructions, root: toRootOutput(root) });
       return;
     }
 
@@ -216,20 +217,20 @@ export function printInstructionsText(instructions: ArtifactInstructions, isBloc
   // Opening tag. The change name is a directory name read from disk, and the
   // read path rejects only separators and NUL - a quote in it would otherwise
   // close the attribute and forge siblings on this tag.
-  console.log(
+  printText(
     `<artifact id="${escapeEnvelopeAttribute(artifactId)}"` +
       ` change="${escapeEnvelopeAttribute(changeName)}"` +
       ` schema="${escapeEnvelopeAttribute(schemaName)}">`
   );
-  console.log();
+  printText();
   printPresetLine(instructions);
 
   if (instructions.warnings) {
     for (const warning of instructions.warnings) {
-      console.log('<warning>');
-      console.log(escapeEnvelopeTags(warning));
-      console.log('</warning>');
-      console.log();
+      printText('<warning>');
+      printText(escapeEnvelopeTags(warning));
+      printText('</warning>');
+      printText();
     }
   }
 
@@ -237,127 +238,127 @@ export function printInstructionsText(instructions: ArtifactInstructions, isBloc
   // task/template anyway would prompt an agent to write spec files that
   // validate then rejects as conflicting with the marker.
   if (instructions.skipped) {
-    console.log('<warning>');
-    console.log(instructions.warning ?? 'This artifact is skipped (skip_specs is set in .openspec.yaml).');
-    console.log('</warning>');
-    console.log();
-    console.log('</artifact>');
+    printText('<warning>');
+    printText(instructions.warning ?? 'This artifact is skipped (skip_specs is set in .openspec.yaml).');
+    printText('</warning>');
+    printText();
+    printText('</artifact>');
     return;
   }
 
   // Warning for blocked artifacts
   if (isBlocked) {
     const missing = dependencies.filter((d) => !d.done).map((d) => d.id);
-    console.log('<warning>');
-    console.log('This artifact has unmet dependencies. Complete them first or proceed with caution.');
-    console.log(`Missing: ${missing.join(', ')}`);
-    console.log('</warning>');
-    console.log();
+    printText('<warning>');
+    printText('This artifact has unmet dependencies. Complete them first or proceed with caution.');
+    printText(`Missing: ${missing.join(', ')}`);
+    printText('</warning>');
+    printText();
   }
 
   // Task directive
-  console.log('<task>');
-  console.log(
+  printText('<task>');
+  printText(
     `Create the ${escapeEnvelopeTags(artifactId)} artifact for change "${escapeEnvelopeTags(changeName)}".`
   );
-  console.log(escapeEnvelopeTags(description));
-  console.log('</task>');
-  console.log();
+  printText(escapeEnvelopeTags(description));
+  printText('</task>');
+  printText();
 
   // Project context (AI constraint - do not include in output)
   if (context) {
-    console.log('<project_context>');
-    console.log('<!-- This is background information for you. Do NOT include this in your output. -->');
-    console.log(escapeEnvelopeTags(context));
-    console.log('</project_context>');
-    console.log();
+    printText('<project_context>');
+    printText('<!-- This is background information for you. Do NOT include this in your output. -->');
+    printText(escapeEnvelopeTags(context));
+    printText('</project_context>');
+    printText();
   }
 
   // Referenced-store index (read-only upstream context)
   if (instructions.references && instructions.references.length > 0) {
-    console.log(renderReferencedStoresBlock(instructions.references));
-    console.log();
+    printText(renderReferencedStoresBlock(instructions.references));
+    printText();
   }
 
   // Rules (AI constraint - do not include in output)
   if (rules && rules.length > 0) {
-    console.log('<rules>');
-    console.log('<!-- These are constraints for you to follow. Do NOT include this in your output. -->');
+    printText('<rules>');
+    printText('<!-- These are constraints for you to follow. Do NOT include this in your output. -->');
     for (const rule of rules) {
       // Flattened so a newline cannot forge a sibling bullet, but never
       // truncated: these are instructions an agent has to follow in full.
-      console.log(`- ${escapeEnvelopeTags(sanitizeInline(rule, Infinity))}`);
+      printText(`- ${escapeEnvelopeTags(sanitizeInline(rule, Infinity))}`);
     }
-    console.log('</rules>');
-    console.log();
+    printText('</rules>');
+    printText();
   }
 
   // Dependencies (files to read for context)
   if (dependencies.length > 0) {
-    console.log('<dependencies>');
-    console.log('Read the current contents of these files before creating this artifact (re-read them from disk even if you saw them earlier - they may have been edited):');
-    console.log();
+    printText('<dependencies>');
+    printText('Read the current contents of these files before creating this artifact (re-read them from disk even if you saw them earlier - they may have been edited):');
+    printText();
     for (const dep of dependencies) {
       // A dependency satisfied via skip_specs has no files by design: telling
       // the agent to read them (or calling them "done") would send it hunting
       // for spec files that must not exist.
       if (dep.skipped) {
-        console.log(`<dependency id="${dep.id}" status="skipped">`);
-        console.log(`  <description>Skipped: the change declares skip_specs, so this artifact has no files to read.</description>`);
-        console.log('</dependency>');
+        printText(`<dependency id="${dep.id}" status="skipped">`);
+        printText(`  <description>Skipped: the change declares skip_specs, so this artifact has no files to read.</description>`);
+        printText('</dependency>');
         continue;
       }
       const status = dep.done ? 'done' : 'missing';
       const fullPath = path.join(changeDir, dep.path);
-      console.log(`<dependency id="${dep.id}" status="${status}">`);
-      console.log(`  <path>${fullPath}</path>`);
-      console.log(`  <description>${escapeEnvelopeTags(dep.description)}</description>`);
-      console.log('</dependency>');
+      printText(`<dependency id="${dep.id}" status="${status}">`);
+      printText(`  <path>${fullPath}</path>`);
+      printText(`  <description>${escapeEnvelopeTags(dep.description)}</description>`);
+      printText('</dependency>');
     }
-    console.log('</dependencies>');
-    console.log();
+    printText('</dependencies>');
+    printText();
   }
 
   // Output location
-  console.log('<output>');
-  console.log(`Write to: ${resolvedOutputPath}`);
-  console.log('</output>');
-  console.log();
+  printText('<output>');
+  printText(`Write to: ${resolvedOutputPath}`);
+  printText('</output>');
+  printText();
 
   // Instruction (guidance)
   if (instruction) {
-    console.log('<instruction>');
-    console.log(escapeEnvelopeTags(instruction.trim()));
-    console.log('</instruction>');
-    console.log();
+    printText('<instruction>');
+    printText(escapeEnvelopeTags(instruction.trim()));
+    printText('</instruction>');
+    printText();
   }
 
   // Template
-  console.log('<template>');
-  console.log('<!-- Use this as the structure for your output file. Fill in the sections. -->');
+  printText('<template>');
+  printText('<!-- Use this as the structure for your output file. Fill in the sections. -->');
   // Copied verbatim into the artifact file, so its `<!-- ... -->` comments and
   // `<placeholder>` markers must survive - only the envelope's own closing
   // tags are neutralized.
-  console.log(escapeEnvelopeTags(template.trim()));
-  console.log('</template>');
-  console.log();
+  printText(escapeEnvelopeTags(template.trim()));
+  printText('</template>');
+  printText();
 
   // Success criteria placeholder
-  console.log('<success_criteria>');
-  console.log('<!-- To be defined in schema validation rules -->');
-  console.log('</success_criteria>');
-  console.log();
+  printText('<success_criteria>');
+  printText('<!-- To be defined in schema validation rules -->');
+  printText('</success_criteria>');
+  printText();
 
   // Unlocks
   if (unlocks.length > 0) {
-    console.log('<unlocks>');
-    console.log(`Completing this artifact enables: ${unlocks.join(', ')}`);
-    console.log('</unlocks>');
-    console.log();
+    printText('<unlocks>');
+    printText(`Completing this artifact enables: ${unlocks.join(', ')}`);
+    printText('</unlocks>');
+    printText();
   }
 
   // Closing tag
-  console.log('</artifact>');
+  printText('</artifact>');
 }
 
 // -----------------------------------------------------------------------------
@@ -773,7 +774,7 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
     spinner?.stop();
 
     if (options.json) {
-      console.log(JSON.stringify({ ...instructions, root: toRootOutput(root) }, null, 2));
+      printJson({ ...instructions, root: toRootOutput(root) });
       return;
     }
 
@@ -787,80 +788,80 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
 export function printApplyInstructionsText(instructions: ApplyInstructions): void {
   const { changeName, schemaName, contextFiles, progress, tasks, state, missingArtifacts, warnings, instruction } = instructions;
 
-  console.log(`## Apply: ${changeName}`);
-  console.log(`Schema: ${schemaName}`);
+  printText(`## Apply: ${changeName}`);
+  printText(`Schema: ${schemaName}`);
   if (instructions.preset) {
-    console.log(`Preset: ${instructions.preset}`);
+    printText(`Preset: ${instructions.preset}`);
   }
-  console.log();
+  printText();
 
   if (instructions.references && instructions.references.length > 0) {
-    console.log(renderReferencedStoresSection(instructions.references));
-    console.log();
+    printText(renderReferencedStoresSection(instructions.references));
+    printText();
   }
 
   // Warning for blocked state
   if (state === 'blocked' && missingArtifacts) {
-    console.log('### ⚠️ Blocked');
-    console.log();
-    console.log(`Missing artifacts: ${missingArtifacts.join(', ')}`);
+    printText('### ⚠️ Blocked');
+    printText();
+    printText(`Missing artifacts: ${missingArtifacts.join(', ')}`);
     if (
       instructions.missingPrerequisites &&
       instructions.missingPrerequisites.length > missingArtifacts.length
     ) {
-      console.log(
+      printText(
         `Not created yet, in build order: ${instructions.missingPrerequisites.join(', ')}`
       );
     }
-    console.log();
+    printText();
   }
 
   if (warnings && warnings.length > 0) {
-    console.log('### ⚠️ Warnings');
-    console.log();
+    printText('### ⚠️ Warnings');
+    printText();
     for (const warning of warnings) {
-      console.log(`- ${warning}`);
+      printText(`- ${warning}`);
     }
-    console.log();
+    printText();
   }
 
   // Context files (dynamically from schema)
   const contextFileEntries = Object.entries(contextFiles);
   if (contextFileEntries.length > 0) {
-    console.log('### Context Files');
+    printText('### Context Files');
     for (const [artifactId, filePaths] of contextFileEntries) {
       for (const filePath of filePaths) {
-        console.log(`- ${artifactId}: ${filePath}`);
+        printText(`- ${artifactId}: ${filePath}`);
       }
     }
-    console.log();
+    printText();
   }
 
   // Progress (only show if we have tracking)
   if (progress.total > 0 || tasks.length > 0) {
-    console.log('### Progress');
+    printText('### Progress');
     if (state === 'all_done') {
-      console.log(`${progress.complete}/${progress.total} complete ✓`);
+      printText(`${progress.complete}/${progress.total} complete ✓`);
     } else {
-      console.log(`${progress.complete}/${progress.total} complete`);
+      printText(`${progress.complete}/${progress.total} complete`);
     }
-    console.log();
+    printText();
   }
 
   // Tasks
   if (tasks.length > 0) {
-    console.log('### Tasks');
+    printText('### Tasks');
     for (const task of tasks) {
       const checkbox = task.done ? '[x]' : '[ ]';
-      console.log(`- ${checkbox} ${task.description}`);
+      printText(`- ${checkbox} ${task.description}`);
     }
-    console.log();
+    printText();
   }
 
   // Instruction
-  console.log('### Instruction');
-  console.log(instruction);
-  console.log();
+  printText('### Instruction');
+  printText(instruction);
+  printText();
 
   printOperationInputsText(instructions);
   printLifecycleText(instructions);
@@ -869,8 +870,8 @@ export function printApplyInstructionsText(instructions: ApplyInstructions): voi
 /** Names the preset in use, on a line of its own. */
 function printPresetLine({ preset }: { preset?: string }): void {
   if (preset) {
-    console.log(`Preset: ${preset}`);
-    console.log();
+    printText(`Preset: ${preset}`);
+    printText();
   }
 }
 
@@ -917,7 +918,7 @@ export async function archiveInstructionsCommand(
     spinner?.stop();
 
     if (options.json) {
-      console.log(JSON.stringify({ ...instructions, root: toRootOutput(root) }, null, 2));
+      printJson({ ...instructions, root: toRootOutput(root) });
       return;
     }
 
@@ -929,8 +930,8 @@ export async function archiveInstructionsCommand(
 }
 
 export function printArchiveInstructionsText(instructions: ArchiveInstructions): void {
-  console.log(`## Archive Inputs: ${instructions.changeName}`);
-  console.log();
+  printText(`## Archive Inputs: ${instructions.changeName}`);
+  printText();
   printPresetLine(instructions);
   printOperationInputsText(instructions);
   printLifecycleText(instructions);
@@ -979,12 +980,12 @@ export async function createInstructionsCommand(
   };
 
   if (options.json) {
-    console.log(JSON.stringify({ ...instructions, root: toRootOutput(root) }, null, 2));
+    printJson({ ...instructions, root: toRootOutput(root) });
     return;
   }
 
-  console.log('## Create Inputs');
-  console.log();
+  printText('## Create Inputs');
+  printText();
   printPresetLine(instructions);
   printOperationInputsText(instructions);
   printLifecycleText(instructions);
@@ -992,32 +993,32 @@ export async function createInstructionsCommand(
 
 function printLifecycleText(fields: OperationLifecycleFields): void {
   if (fields.lifecycleError) {
-    console.log('### Lifecycle Config Error');
+    printText('### Lifecycle Config Error');
     for (const issue of fields.lifecycleError.issues) {
-      console.log(`- ${issue}`);
+      printText(`- ${issue}`);
     }
-    console.log(`Fix: ${fields.lifecycleError.fix}`);
-    console.log();
+    printText(`Fix: ${fields.lifecycleError.fix}`);
+    printText();
     return;
   }
   if (!fields.lifecycle) {
     return;
   }
-  console.log('### Lifecycle Actions');
+  printText('### Lifecycle Actions');
   for (const checkpoint of ['before', 'completed'] as const) {
     for (const action of fields.lifecycle[checkpoint] ?? []) {
-      console.log(`- ${checkpoint}: ${action.id} (${action.mode}): ${sanitizeInline(action.title, Infinity)}`);
+      printText(`- ${checkpoint}: ${action.id} (${action.mode}): ${sanitizeInline(action.title, Infinity)}`);
       if (action.description) {
-        console.log(`  ${sanitizeInline(action.description, Infinity)}`);
+        printText(`  ${sanitizeInline(action.description, Infinity)}`);
       }
       for (const line of action.instructions.split('\n')) {
-        console.log(`  | ${line}`);
+        printText(`  | ${line}`);
       }
     }
   }
-  console.log();
-  console.log(fields.lifecycle.handling);
-  console.log();
+  printText();
+  printText(fields.lifecycle.handling);
+  printText();
 }
 
 function printOperationInputsText(inputs: {
@@ -1025,22 +1026,22 @@ function printOperationInputsText(inputs: {
   operationGuidance?: string[];
 }): void {
   if (inputs.context) {
-    console.log('### Project Context (required instruction input)');
+    printText('### Project Context (required instruction input)');
     // Printed verbatim on purpose. Escaping a leading `#` would also fire inside
     // fenced code (`# install deps`), so heading forgery is not guarded here.
-    console.log(inputs.context);
-    console.log();
+    printText(inputs.context);
+    printText();
   }
 
   if (inputs.operationGuidance && inputs.operationGuidance.length > 0) {
-    console.log('### Operation Guidance (advisory)');
+    printText('### Operation Guidance (advisory)');
     for (const guidance of inputs.operationGuidance) {
-      console.log(`- ${sanitizeInline(guidance, Infinity)}`);
+      printText(`- ${sanitizeInline(guidance, Infinity)}`);
     }
-    console.log();
+    printText();
   }
 
   if (!inputs.context && !inputs.operationGuidance) {
-    console.log('No project context or operation guidance configured.');
+    printText('No project context or operation guidance configured.');
   }
 }

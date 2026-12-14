@@ -33,6 +33,8 @@ import {
   getAvailableChanges,
   getStatusIndicator,
   getStatusColor,
+  printJson,
+  printText,
 } from './shared.js';
 
 // -----------------------------------------------------------------------------
@@ -129,16 +131,10 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
       if (available.length === 0) {
         spinner?.stop();
         if (options.json) {
-          console.log(
-            JSON.stringify(
-              { changes: [], message: 'No active changes.', root: rootOutput },
-              null,
-              2
-            )
-          );
+          printJson({ changes: [], message: 'No active changes.', root: rootOutput });
           return;
         }
-        console.log(`No active changes. Create one with: ${newChangeHint}`);
+        printText(`No active changes. Create one with: ${newChangeHint}`);
         return;
       }
 
@@ -179,7 +175,7 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
         const failed = entries.some((entry) => !('artifacts' in entry));
 
         if (options.json) {
-          console.log(JSON.stringify({ changes: entries, root: rootOutput }, null, 2));
+          printJson({ changes: entries, root: rootOutput });
           if (failed) {
             process.exitCode = 1;
           }
@@ -188,12 +184,12 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
 
         entries.forEach((entry, index) => {
           if (index > 0) {
-            console.log();
+            printText();
           }
           if ('artifacts' in entry) {
             printStatusText(entry, storeOptions);
           } else {
-            console.log(chalk.red(`✗ ${entry.changeName}: ${entry.status[0]?.message}`));
+            printText(chalk.red(`✗ ${entry.changeName}: ${entry.status[0]?.message}`));
           }
         });
         // A partial load is still a failed command in both output modes;
@@ -232,7 +228,7 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
     spinner?.stop();
 
     if (options.json) {
-      console.log(JSON.stringify({ ...status, root: rootOutput }, null, 2));
+      printJson({ ...status, root: rootOutput });
       return;
     }
 
@@ -253,22 +249,22 @@ export function printStatusText(status: ChangeStatus, options: PrintStatusTextOp
   const skippedCount = status.artifacts.filter((a) => a.status === 'skipped').length;
   const total = status.artifacts.length - skippedCount;
 
-  console.log(`Change: ${status.changeName}`);
-  console.log(`Schema: ${status.schemaName}`);
+  printText(`Change: ${status.changeName}`);
+  printText(`Schema: ${status.schemaName}`);
   if (status.preset) {
-    console.log(`Preset: ${status.preset}`);
+    printText(`Preset: ${status.preset}`);
   }
   if (status.warnings) {
     for (const warning of status.warnings) {
-      console.log(chalk.yellow(`Warning: ${warning}`));
+      printText(chalk.yellow(`Warning: ${warning}`));
     }
   }
   if (status.changeRoot) {
-    console.log(`Change root: ${status.changeRoot}`);
+    printText(`Change root: ${status.changeRoot}`);
   }
   const skippedSuffix = skippedCount > 0 ? ` (${skippedCount} skipped)` : '';
-  console.log(`Progress: ${doneCount}/${total} artifacts complete${skippedSuffix}`);
-  console.log();
+  printText(`Progress: ${doneCount}/${total} artifacts complete${skippedSuffix}`);
+  printText();
 
   for (const artifact of status.artifacts) {
     const indicator = getStatusIndicator(artifact.status);
@@ -283,7 +279,7 @@ export function printStatusText(status: ChangeStatus, options: PrintStatusTextOp
       line += color(` (blocked by: ${artifact.missingDeps.join(', ')})`);
     }
 
-    console.log(line);
+    printText(line);
   }
 
   // Derived from the same inputs as the JSON `nextSteps` sentence, so the two
@@ -298,14 +294,14 @@ export function printStatusText(status: ChangeStatus, options: PrintStatusTextOp
   });
 
   if (status.isPlanningComplete || nextStep) {
-    console.log();
+    printText();
   }
 
   if (status.isPlanningComplete) {
-    console.log(chalk.green('All planning artifacts complete!'));
+    printText(chalk.green('All planning artifacts complete!'));
   }
 
   if (nextStep) {
-    console.log(`Next: ${nextStep.command}`);
+    printText(`Next: ${nextStep.command}`);
   }
 }

@@ -56,6 +56,19 @@ describe('portable AimSpec bindings and perspectives',()=>{
     f.update(c=>{c.specialists.roles.engineering.skill='missing/SKILL.md';});expect(()=>selectSpecialists(f.root,'apply')).toThrow();
     expect(fs.existsSync(path.join(f.root,'missing'))).toBe(false);
   });
+  it('accepts instructions-only roles without rewriting their omitted skill binding',()=>{
+    const f=fixture();f.update(c=>{c.specialists.roles.database={stages:['apply'],topics:['database'],instructions:'Review transaction and migration safety.'};});
+    const before=f.read(binding);const role=selectSpecialists(f.root,'apply','medium','database').roles.find(r=>r.id==='database');
+    expect(role?.skill).toBeNull();expect(role?.instructions).toContain('migration safety');
+    expect(selectSpecialists(f.root,'apply','medium','layout').roles.map(r=>r.id)).not.toContain('database');
+    expect(f.read(binding)).toBe(before);
+    f.update(c=>{c.specialists.roles.database.required=true;});
+    expect(()=>selectSpecialists(f.root,'apply','medium','database')).toThrow(/requires a local skill/);
+  });
+  it.each([false,0,{},[]])('rejects an invalid explicit skill binding: %j',skill=>{
+    const f=fixture();f.update(c=>{c.specialists.roles.engineering.skill=skill;});
+    expect(()=>readAimSpecConfig(f.root)).toThrow(/Invalid specialist role/);
+  });
   it('binds existing PRDs and preserves custom settings, rejecting linked output files',()=>{
     const f=fixture();f.update(c=>{c.teamSetting='keep';});configurePrds(f.root,['docs/PRD.md']);
     expect(JSON.parse(f.read(binding)).teamSetting).toBe('keep');
@@ -95,6 +108,47 @@ describe('content-bound PRD reconciliation',()=>{
   });
   it.each(['docs/PRD.md','src/checkout.ts','openspec/changes/example/tasks.md','openspec/extensions/aimspec/specialists/routing-policy.md'])('rejects stale named content: %s',file=>{
     const f=fixture();configurePrds(f.root,['docs/PRD.md']);recordReview(f.root,'example');f.write(file,'Changed after review.');expect(()=>checkReview(f.root,'example')).toThrow(/Stale/);
+  });
+  it('automatically tracks every enabled skill, including roles excluded by stage or topic',()=>{
+    const f=fixture();f.write('.agents/skills/database/SKILL.md','# Local database policy');
+    f.update(c=>{c.specialists.roles.database={skill:'.agents/skills/database/SKILL.md',stages:['design'],topics:['database']};});
+    configurePrds(f.root,['docs/PRD.md']);
+    expect(selectSpecialists(f.root,'reconcile','medium','layout').roles.map(r=>r.id)).not.toContain('database');
+    const record=recordReview(f.root,'example');expect(record.version).toBe(2);
+    expect(record.skillInputs.map(f=>f.path)).toEqual(['.agents/skills/database/SKILL.md']);
+    const before=f.read(receipt);f.write('.agents/skills/database/SKILL.md','# Changed local policy');
+    expect(()=>checkReview(f.root,'example')).toThrow(/Stale PRD review \(skillInputs\)/);
+    expect(f.read(receipt)).toBe(before);
+  });
+  it('sorts and deduplicates normalized skill paths independently of role order',()=>{
+    const f=fixture();f.write('skills/a.md','A policy');f.write('skills/z.md','Z policy');
+    f.update(c=>{c.specialists.roles.engineering.skill='skills/z.md';c.specialists.roles.review.skill='./skills/a.md';c.specialists.roles.product.skill='skills/a.md';});
+    configurePrds(f.root,['docs/PRD.md']);const first=recordReview(f.root,'example').skillInputs;
+    expect(first.map(f=>f.path)).toEqual(['skills/a.md','skills/z.md']);
+    f.update(c=>{c.specialists.roles=Object.fromEntries(Object.entries(c.specialists.roles).reverse());});
+    expect(recordReview(f.root,'example').skillInputs).toEqual(first);
+  });
+  it.each(['role','routing'])('ignores missing skill paths when %s is disabled',disabled=>{
+    const f=fixture();f.update(c=>{c.specialists.roles.engineering.skill='missing/SKILL.md';if(disabled==='role')c.specialists.roles.engineering.enabled=false;else c.specialists.enabled=false;});
+    configurePrds(f.root,['docs/PRD.md']);expect(recordReview(f.root,'example').skillInputs).toEqual([]);
+    expect(checkReview(f.root,'example').skillInputs).toEqual([]);
+  });
+  it('rejects missing, unbounded and escaping enabled skills without changing records or PRDs',()=>{
+    const f=fixture();const outside=fixture();f.write('skills/local.md','Local policy');
+    f.update(c=>{c.specialists.roles.engineering.skill='skills/local.md';});configurePrds(f.root,['docs/PRD.md']);recordReview(f.root,'example');
+    const before=f.read(receipt);const prd=f.read('docs/PRD.md');
+    fs.unlinkSync(path.join(f.root,'skills/local.md'));
+    expect(()=>checkReview(f.root,'example')).toThrow(/Cannot read enabled specialist skill/);
+    expect(()=>recordReview(f.root,'example')).toThrow(/Cannot read enabled specialist skill/);
+    f.write('skills/local.md','x'.repeat(10*1024*1024+1));expect(()=>checkReview(f.root,'example')).toThrow(/bounded review file/);
+    fs.unlinkSync(path.join(f.root,'skills/local.md'));fs.symlinkSync(path.join(outside.root,'docs/PRD.md'),path.join(f.root,'skills/local.md'));
+    expect(()=>checkReview(f.root,'example')).toThrow(/Symlink leaves/);
+    expect(f.read(receipt)).toBe(before);expect(f.read('docs/PRD.md')).toBe(prd);
+  });
+  it('requires deliberate reassessment of older receipts without changing archived history',()=>{
+    const f=fixture();configurePrds(f.root,['docs/PRD.md']);const old=recordReview(f.root,'example');old.version=1;delete old.skillInputs;f.write(receipt,JSON.stringify(old));
+    const before=f.read(receipt);expect(()=>checkReview(f.root,'example')).toThrow(/reassess and record again/);expect(f.read(receipt)).toBe(before);
+    expect(recordReview(f.root,'example').version).toBe(2);
   });
   it('rejects blocked/missing consistency or clarification until the owner question is resolved',()=>{
     const f=fixture();configurePrds(f.root,['docs/PRD.md']);

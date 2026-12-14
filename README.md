@@ -99,9 +99,9 @@ These are command families; use `aimspec <command> --help` for flags and subcomm
 | `openspec/extensions/aimspec/` | Installed reconciliation policy, specialist role guidance and checker. |
 | `openspec/changes/<change>/prd-review.json` | Agent-authored PRD assessment and captured content identity. |
 
-Product documents stay in their own project. Configure custom roles or bind perspectives to skills your team has reviewed. Higher-risk work requires independent review under the configured policy.
+Product documents stay in their own project. Configure custom roles or bind perspectives to skills your team has reviewed. Instructions-only roles may omit `skill`. Review records track all enabled bound skill files; changes invalidate the record, and missing enabled files stop the check. Higher-risk work requires independent review under the configured policy.
 
-The agent authors the review before recording it. AimSpec does not launch specialist agents or download skills automatically. Its checker detects missing, blocked or stale review evidence; a passing check does not certify semantic review or application testing. Lifecycle policies guide the agent and can be bypassed by raw CLI/manual archive operations.
+Ordinary completion includes a brief acceptance-to-executed-check review in existing tasks/evidence, even without the optional Verify skill. Use relevant rendered regressions, declared test tooling and fresh per-run evidence paths. The agent authors the review before recording it. AimSpec does not launch specialist agents or download skills automatically. Its checker detects missing, blocked or stale review evidence; a passing check does not certify semantic review or application testing. Lifecycle policies guide the agent and can be bypassed by raw CLI/manual archive operations.
 
 See [the configuration guide](docs/aimspec.md) for overrides, review records, separate stores and update conflicts.
 
