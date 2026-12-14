@@ -2,9 +2,9 @@
 
 ## 0.1.2 - 2026-12-14
 
-- Remove the unnecessary automatic prepare/build hook from the precompiled release manifest.
-- Reject packaging lifecycle hooks before auditing; npm 10 runs prepare during a dry-run pack despite ignore-scripts, contaminating its JSON output. Maintainers continue to build explicitly.
-- Verify package audits with npm 10 and the current npm, alongside the Node-version CI matrix.
+- Keep source-install build support while capturing npm 10 lifecycle output so package-audit JSON remains valid.
+- Reject unreviewed packaging hooks before auditing; permit the existing reviewed `node build.js` prepare hook.
+- Reproduce and verify package auditing with npm 10 and current npm, alongside the Node-version CI matrix.
 
 ## 0.1.1 - 2026-12-14
 

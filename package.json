@@ -59,7 +59,8 @@
     "release:ci": "pnpm run check:pack-version && pnpm exec changeset publish",
     "changeset": "changeset",
     "test:aimspec": "vitest run test/aimspec",
-    "audit:package": "node scripts/audit-package.mjs"
+    "audit:package": "node scripts/audit-package.mjs",
+    "prepare": "node build.js"
   },
   "engines": {
     "node": ">=22.20.0"

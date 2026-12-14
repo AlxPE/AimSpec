@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Inspect npm's exact package file plan without invoking package lifecycle scripts. */
+/** Inspect npm's exact package plan; npm 10 may run the reviewed prepare/build hook. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -23,9 +23,10 @@ const credentials = [
   /\b(?:sk_live_|sk-proj-)[A-Za-z0-9_-]{20,}\b/,
 ];
 
-export function assertNoPackHooks(manifest) {
-  const hooks = ['prepack', 'prepare', 'postpack'].filter(name => manifest.scripts?.[name]);
-  if (hooks.length) throw new Error(`Package audit requires a lifecycle-free release manifest; remove ${hooks.join(', ')} and build explicitly first.`);
+export function assertPackHooks(manifest) {
+  const hooks = ['prepack', 'postpack'].filter(name => manifest.scripts?.[name]);
+  if (manifest.scripts?.prepare && manifest.scripts.prepare !== 'node build.js') hooks.push('prepare');
+  if (hooks.length) throw new Error(`Package audit refuses unreviewed packaging hooks: ${hooks.join(', ')}.`);
 }
 
 export function auditEntries(entries, readFile) {
@@ -50,9 +51,9 @@ export function auditEntries(entries, readFile) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  assertNoPackHooks(JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')));
+  assertPackHooks(JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')));
   const output = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
-    ['pack', '--dry-run', '--ignore-scripts', '--json'], { cwd: packageRoot, encoding: 'utf8', shell: process.platform === 'win32' });
+    ['pack', '--dry-run', '--ignore-scripts', '--foreground-scripts=false', '--json'], { cwd: packageRoot, encoding: 'utf8', shell: process.platform === 'win32' });
   const [pack] = JSON.parse(output);
   const findings = auditEntries(pack.files, name => {
     const file = fs.realpathSync(path.resolve(packageRoot, name));

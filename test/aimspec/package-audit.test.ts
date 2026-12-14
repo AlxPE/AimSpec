@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { auditEntries, assertNoPackHooks } from '../../scripts/audit-package.mjs';
+import { auditEntries, assertPackHooks } from '../../scripts/audit-package.mjs';
 
 const required = ['LICENSE', 'NOTICE', 'UPSTREAM.md', 'bin/aimspec.js', 'dist/aimspec/cli.js', 'extensions/team-workflow/LICENSE', 'extensions/team-workflow/NOTICE'];
 const check = (extra: Record<string, string> = {}) => {
@@ -9,11 +9,11 @@ const check = (extra: Record<string, string> = {}) => {
 };
 
 describe('release package privacy boundary', () => {
-  it('rejects pack lifecycle hooks before npm can execute them', () => {
+  it('rejects unreviewed hooks and retains the reviewed source-install build hook', () => {
     for (const hook of ['prepack', 'prepare', 'postpack']) {
-      expect(() => assertNoPackHooks({ scripts: { [hook]: 'unexpected command' } })).toThrow(hook);
+      expect(() => assertPackHooks({ scripts: { [hook]: 'unexpected command' } })).toThrow(hook);
     }
-    expect(() => assertNoPackHooks({ scripts: { build: 'explicit build' } })).not.toThrow();
+    expect(() => assertPackHooks({ scripts: { build: 'explicit build', prepare: 'node build.js' } })).not.toThrow();
   });
   it('rejects maintainer files, private configuration and upstream launchers', () => {
     for (const name of ['AGENTS.md', 'CHANGELOG.md', '.env', '.agents/skills/private/SKILL.md', 'bin/openspec.js', 'dist/a.js.map']) {
