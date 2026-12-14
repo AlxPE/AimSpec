@@ -1,5 +1,13 @@
 # AimSpec changelog
 
+## 0.1.1 - 2026-12-14
+
+- Remove inherited upstream planning archives, internal agent skills, personal maintainer routing and obsolete root documents from the current source tree.
+- Keep source, compatibility tests, reference documentation and required license attribution. Framework AGENTS.md and CHANGELOG.md remain repository-only.
+- Exclude the unused upstream launcher from the package and use the AimSpec launcher in the development command.
+- Audit the package allowlist and scan release contents for credential patterns, non-example email addresses and personal home paths in CI.
+- Route contributor guidance and issue forms to AimSpec.
+
 ## 0.1.0 - 2026-12-14
 
 Initial preview, based on OpenSpec v2.4.1.

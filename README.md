@@ -2,64 +2,113 @@
 
 AimSpec extends OpenSpec with PRD reconciliation and configurable specialist support.
 
-An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. Initial preview release: **0.1.0**.
+An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. Preview release: **0.1.1**.
 
 ## Why AimSpec
 
-A completed change should leave the product brief current. The agent should also use expertise suited to the task. AimSpec adds these steps to OpenSpec’s existing workflow:
+A completed change should leave the product brief current. AimSpec adds three steps to OpenSpec's workflow:
 
 - **Reconcile the PRD:** update affected product-level requirements or record a specific no-impact result. Keep detailed behavior in OpenSpec.
 - **Review consistency and ask questions:** check the brief against the completed change. Ask the owner when affected requirements are ambiguous and wait before finalizing them or closing the change.
-- **Choose relevant specialists:** use configurable product, engineering and review perspectives, with optional bindings to vetted local skills. Select roles by stage, topic and risk.
+- **Choose relevant specialists:** select configurable product, engineering and review perspectives by stage, topic and risk, with optional vetted local skill bindings.
 
-## Install
+## Work as usual: in your coding assistant
 
-Requires **Node.js 22.20.0 or later**. Install the preview package from GitHub Releases:
+Use AimSpec through chat. Your agent follows the workflow skills and runs the CLI underneath; you do not need to type terminal commands for everyday work.
+
+For first-time setup, ask your agent:
+
+> Set up AimSpec in this repository for Codex using this README. Preserve existing project settings and bind our existing PRD. Ask if the PRD or its authority is unclear.
+
+Your agent can handle setup using the installation instructions below. If there is only a brief, agree a draft PRD with the agent before binding it. AimSpec creates no product requirements automatically.
+
+After setup, ask naturally: “Use OpenSpec to explore this feature,” or invoke a skill explicitly in Codex with `$openspec-explore`. Skill names remain `openspec-*`; generated terminal commands use `aimspec`. Other supported coding assistants may expose different invocation syntax.
+
+### Example: add saved searches
+
+| Step | Ask the agent | Documents affected |
+| --- | --- | --- |
+| 1. Explore | “Explore saved searches using OpenSpec.” | Reads the PRD, specs and code; no required change artifacts yet. |
+| 2. Propose | “Propose `add-saved-searches`.” | Creates `openspec/changes/add-saved-searches/` with `proposal.md`, delta `specs/`, `design.md` and `tasks.md` under the standard schema. Review the proposal before implementation. |
+| 3. Apply and verify | “Apply the change and test its acceptance scenarios.” | Updates application code/tests and task progress. Relevant specialist guidance is selected. |
+| 4. Reconcile and review | “Reconcile the PRD and check consistency.” | Updates the configured PRD at product level, or records specific no-impact in `prd-review.json`. Asks about affected ambiguity and captures/checks review evidence. |
+| 5. Sync and archive | “Sync the specs, then archive the completed change.” | Merges deltas into `openspec/specs/<capability>/spec.md`; moves the change and review record into `openspec/changes/archive/`. |
+
+You can revisit earlier artifacts as you learn. Keep detailed scenarios/design in OpenSpec and the readable product summary in the PRD.
+
+### All chat workflow commands
+
+In Codex, prefix a skill name with `$`. **Core** skills are installed by default. Extra skills require a custom profile; ask your agent to enable them. The router is installed alongside the selected workflows.
+
+| Skill | Purpose | Availability |
+| --- | --- | --- |
+| `openspec` | Route a natural-language request to the right workflow. | Router |
+| `openspec-explore` | Investigate intent, code and options. | Core |
+| `openspec-propose` | Draft a change and its planning artifacts. | Core |
+| `openspec-apply-change` | Implement tasks and track progress. | Core |
+| `openspec-update-change` | Revise an existing change as scope evolves. | Core |
+| `openspec-sync-specs` | Merge change deltas into the main specs. | Core |
+| `openspec-archive-change` | Review completion and archive one change. | Core |
+| `openspec-new-change` | Start a change for step-by-step planning. | Extra |
+| `openspec-continue-change` | Create the next ready planning artifact. | Extra |
+| `openspec-ff-change` | Create planning artifacts in one pass. | Extra |
+| `openspec-verify-change` | Compare implementation with change artifacts. | Extra |
+| `openspec-bulk-archive-change` | Review and archive several changes. | Extra |
+| `openspec-onboard` | Walk through a complete example cycle. | Extra |
+
+## Manual CLI installation
+
+Use this if you prefer terminal setup, or let your agent run it. Requires **Node.js 22.20.0+**.
 
 ```sh
-npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.1.0/alxpe-aimspec-0.1.0.tgz
-```
-
-Then initialize a project. This example uses Codex:
-
-```sh
+npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.1.1/alxpe-aimspec-0.1.1.tgz
 cd your-project
 aimspec init --tools codex --scope project
 aimspec configure --prd docs/PRD.md
 ```
 
-The PRD path must point to an existing document. If you have a brief instead, ask your agent to draft a PRD for review first. Select another supported coding assistant with `--tools`.
+The PRD path must point to an existing project document. Select another supported assistant with `--tools`.
 
-## Work as usual
+### CLI command reference
 
-Use the familiar OpenSpec skills: explore, propose, apply, review and archive. Skill names remain `openspec-*`; for example, ask Codex to use `$openspec-propose`. Generated terminal instructions use `aimspec`.
+These are command families; use `aimspec <command> --help` for flags and subcommands. The chat workflows above orchestrate them for you.
 
-Inspect specialist selection or capture/check a review for an active change:
-
-```sh
-aimspec specialists --stage apply --risk medium --json
-aimspec review record your-change
-aimspec review check your-change
-```
-
-The agent authors the review assessment before recording it. The checker verifies its structure and whether the reviewed inputs changed; it does not write PRD prose.
+| Command after `aimspec` | Purpose |
+| --- | --- |
+| `init` / `update` | Initialize integrations / refresh installed instructions and policies. |
+| `setup` / `configure --prd <paths>` | Install policies in an existing root/store / bind existing PRDs. |
+| `specialists` | Select configured perspectives by stage, topic and risk. |
+| `review record <change>` / `review check <change>` | Capture / check PRD review content identity. |
+| `new` / `change` / `spec` | Create items / manage changes / inspect specifications. |
+| `list` / `show` / `view` | List items / show one / open the terminal dashboard. |
+| `status` / `instructions` | Inspect artifact readiness / get artifact and lifecycle instructions. |
+| `validate` / `archive` | Validate artifacts / archive a completed change and update main specs. |
+| `config` / `preset` | Configure global workflow settings / link project presets. |
+| `schema` / `schemas` / `templates` | Manage schemas / list schemas / locate artifact templates. |
+| `lifecycle` | Inspect configured lifecycle actions and hooks. |
+| `store` / `context` / `doctor` / `workset` | Manage planning roots / inspect context and health / compose local working views. |
+| `version` / `help` | Show AimSpec/base versions / command help. |
+| `install` / `feedback` / `completion` | Preview limitations: self-upgrade, upstream issue submission and completion generation are disabled; see the configuration guide. |
 
 ## Configure each project
 
 | File | Purpose |
-|---|---|
-| `openspec/aimspec.json` | PRD paths, enabled specialist roles, local skill bindings and review policy |
-| `openspec/config.yaml` | OpenSpec context and lifecycle connections |
-| `openspec/extensions/aimspec/` | Installed reconciliation policy and specialist role guidance |
+| --- | --- |
+| `openspec/aimspec.json` | PRD paths, enabled specialist roles, local skill bindings and review policy. |
+| `openspec/config.yaml` (or existing `.yml`) | OpenSpec context and lifecycle connections. |
+| `openspec/extensions/aimspec/` | Installed reconciliation policy, specialist role guidance and checker. |
+| `openspec/changes/<change>/prd-review.json` | Agent-authored PRD assessment and captured content identity. |
 
-Product documents stay in their own project. Configure custom roles or bind the built-in perspectives to skills your team has reviewed. Higher-risk work requires independent review under the configured policy.
+Product documents stay in their own project. Configure custom roles or bind perspectives to skills your team has reviewed. Higher-risk work requires independent review under the configured policy.
 
-These are instructions for your coding agent. AimSpec does not launch specialist agents or download skills automatically. A passing freshness check does not establish that a semantic review happened or that application tests passed.
+The agent authors the review before recording it. AimSpec does not launch specialist agents or download skills automatically. Its checker detects missing, blocked or stale review evidence; a passing check does not certify semantic review or application testing. Lifecycle policies guide the agent and can be bypassed by raw CLI/manual archive operations.
 
-See [the configuration guide](docs/aimspec.md) for overrides, review records and update behavior.
+See [the configuration guide](docs/aimspec.md) for overrides, review records, separate stores and update conflicts.
 
-## Upstream and license
+## Upstream, maintenance and license
 
-OpenSpec provides the underlying workflow, CLI and tool integrations. AimSpec’s additions are documented in [UPSTREAM.md](UPSTREAM.md). The upstream MIT copyright and permission notice are preserved in [LICENSE](LICENSE).
+OpenSpec provides the underlying workflow, CLI and integrations. AimSpec is independently maintained and is not an official OpenSpec release. The upstream MIT notice is preserved in [LICENSE](LICENSE); see [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
 
-AimSpec is independently maintained and is not an official OpenSpec release.
+A fork is a packaging choice, not a license requirement. AimSpec pins its base; there is no automatic or required upstream merge schedule. Review useful fixes and security updates, adopt selected releases deliberately and run compatibility checks. Project policies can also be distributed as an extension without forking the core; that would be a different distribution from this preview.
+
+The repository's `AGENTS.md` guides framework maintenance and `CHANGELOG.md` records releases. Neither ships in the installable package or gets copied into adopting projects. Run `pnpm audit:package` after building to check the release allowlist and privacy/credential patterns.

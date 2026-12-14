@@ -10,7 +10,7 @@ AimSpec is an independently maintained fork of [Fission-AI/OpenSpec](https://git
 
 ## Fork additions
 
-AimSpec distributes a generic team-workflow bundle, an installer that preserves project settings, a PRD review/freshness checker, role contracts and configurable local skill bindings. The `aimspec` entry point uses the upstream CLI and standard artifact schema. Narrow rendering changes make generated terminal instructions call `aimspec`; workflow skill names remain `openspec-*`. Telemetry is disabled in the AimSpec entry point. The upstream self-upgrader is disabled there so it cannot replace this fork with the official package. Inherited upstream binary/npm release jobs are restricted to the official repository; AimSpec uses its own CI and GitHub tarball releases.
+AimSpec distributes a generic team-workflow bundle, an installer that preserves project settings, a PRD review/freshness checker, role contracts and configurable local skill bindings. The `aimspec` entry point uses the upstream CLI and standard artifact schema. Narrow rendering changes make generated terminal instructions call `aimspec`; an inherited anonymization example uses a neutral home-path placeholder; workflow skill names remain `openspec-*`. Telemetry is disabled in the AimSpec entry point. The upstream self-upgrader is disabled there so it cannot replace this fork with the official package. Inherited upstream binary/npm release jobs are restricted to the official repository; AimSpec uses its own CI and GitHub tarball releases.
 
 The framework includes no adopting project's PRD, product records, credentials, personal notes or installed third-party specialist libraries. Built-in role contracts are maintained here; projects choose and review their own extra skills.
 
@@ -23,3 +23,9 @@ The framework includes no adopting project's PRD, product records, credentials, 
 5. Update this base record and the changelog. Create an AimSpec version/tag and GitHub release after verification.
 
 AimSpec versions are independent of upstream versions. Release tags use `aimspec-v<version>` so inherited upstream tags remain unchanged. This fork is not an official OpenSpec release and does not imply endorsement by FISSION AI INC. Its project policies guide agents; they are not autonomous reviewers or universal CLI gates.
+
+## Source and package hygiene
+
+AimSpec's current branch omits upstream planning archives, internal documentation/release skills, local development-container settings, old maintainer routing and superseded root notes. Public upstream history remains intact; these deletions do not rewrite that history. Source, tests and reference documentation/site fixtures needed by the inherited compatibility suite are retained.
+
+`AGENTS.md` guides AimSpec maintainers; `CHANGELOG.md` records AimSpec releases. Neither is bundled or copied into adopting projects. The package includes the AimSpec launcher, compiled runtime/API declarations, schemas, generic workflow assets, installation guidance and license/provenance notices. Run `pnpm audit:package` after building to verify the package file allowlist and privacy/credential patterns. This scan is a guardrail, not proof that no secret can exist.

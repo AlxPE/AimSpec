@@ -72,7 +72,7 @@ Context: Using the spec-driven schema with <path>/my-project
 
 Before:
 \`\`\`
-Working on /Users/john/mycompany/auth-service/src/oauth.ts
+Working on /Users/example/mycompany/auth-service/src/oauth.ts
 Failed with API key: sk_live_abc123xyz
 Working at Acme Corp
 \`\`\`

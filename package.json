@@ -1,6 +1,6 @@
 {
   "name": "@alxpe/aimspec",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenSpec with PRD reconciliation and configurable specialist guidance",
   "keywords": [
     "openspec",
@@ -32,7 +32,7 @@
   },
   "files": [
     "dist",
-    "bin",
+    "bin/aimspec.js",
     "schemas",
     "!dist/**/*.test.js",
     "!dist/**/__tests__",
@@ -48,7 +48,7 @@
     "generate:skills": "node scripts/generate-skillssh.mjs",
     "regen:parity-hashes": "node scripts/regen-parity-hashes.mjs",
     "dev": "tsc --watch",
-    "dev:cli": "pnpm build && node bin/openspec.js",
+    "dev:cli": "pnpm build && node bin/aimspec.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
@@ -59,7 +59,8 @@
     "release": "pnpm run release:ci",
     "release:ci": "pnpm run check:pack-version && pnpm exec changeset publish",
     "changeset": "changeset",
-    "test:aimspec": "vitest run test/aimspec"
+    "test:aimspec": "vitest run test/aimspec",
+    "audit:package": "node scripts/audit-package.mjs"
   },
   "engines": {
     "node": ">=22.20.0"

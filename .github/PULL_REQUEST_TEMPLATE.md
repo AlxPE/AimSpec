@@ -1,23 +1,11 @@
-Closes #
+## Behavior and reason
 
-<!--
-PRs come from maintainers and invited contributors, and every one links an
-approved issue (CONTRIBUTING.md).
-Feature proposal PR? Write "Part of #123" instead, so the issue stays open.
--->
+Describe the problem and resulting behavior. Link the relevant AimSpec issue if applicable.
 
-## What this changes
+## Validation
 
-<!-- What was wrong or missing, and what it does now. -->
+Record tests, package audit and relevant limits. Use synthetic examples; include no credentials, private project files or personal information.
 
-## How you verified it
-
-<!--
-The failing-then-passing test, repro steps, or before/after output.
-For code: pnpm build && pnpm test && pnpm exec tsc --noEmit && pnpm lint
--->
-
----
-
-- [ ] Ran `pnpm changeset` if this affects users
-- [ ] If a coding agent wrote this, named the agent and model above, and verified the result myself
+- [ ] Upstream license and attribution preserved
+- [ ] Relevant tests and package audit passed
+- [ ] CHANGELOG.md updated for a user-visible change
