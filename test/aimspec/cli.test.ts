@@ -135,7 +135,7 @@ describe('real AimSpec executable',()=>{
   expect(archived).toBeDefined();expect(fs.existsSync(path.join(root,'openspec/changes/archive',archived!,'prd-review.json'))).toBe(false);
  });
  it('preserves the native spec template and accepted requirements across two archives',()=>{
-  const template=fs.readFileSync(path.resolve('schemas/spec-driven/templates/spec.md'));
+  const template=fs.readFileSync(path.resolve('schemas/spec-driven/templates/spec.md'),'utf8').replace(/\r\n/g,'\n');
   expect(crypto.createHash('sha256').update(template).digest('hex')).toBe('1cccfb573f031c6352bed2a879b7035ff710bc909112fc23d10bdcfcdd8d4318');
   const root=fixture();run(root,['init','--tools','codex','--scope','project']);
   standardMode(root);

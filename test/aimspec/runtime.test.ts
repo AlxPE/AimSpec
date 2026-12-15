@@ -101,6 +101,8 @@ describe('content-bound PRD reconciliation',()=>{
     }
     f.write(receipt,JSON.stringify(f.assessment));
     const r=recordReview(f.root,'example');
+    expect(r.changeInputs.map((file:{path:string})=>file.path)).toContain('openspec/changes/example/tasks.md');
+    expect([...r.changeInputs,...r.policy].every(file=>!file.path.includes('\\'))).toBe(true);
     expect(new Set(r.policy.map((x:{path:string})=>x.path)).size).toBe(r.policy.length);
     r.verification.evidence='Changed observation'; f.write(receipt,JSON.stringify(r));
     expect(()=>checkReview(f.root,'example')).toThrow(/assessment changed/);

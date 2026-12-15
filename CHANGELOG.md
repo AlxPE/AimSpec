@@ -2,6 +2,8 @@
 
 ## 0.2.0 - 2026-12-15
 
+- Resolve Windows short-path aliases during setup and use portable paths for review inputs.
+
 - Enable strict archive for new bindings. Preserve existing settings, native artifacts and standard mode.
 - Verify renamed requirement bodies, support explicitly selected live store inputs, deduplicate policy paths and locate stale files.
 - Batch specialist queries and document manual PRD edits and proportional refactor verification.

@@ -9,6 +9,9 @@ const RECEIPT = 'prd-review.json';
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const fail = message => { throw new Error(message); };
 
+// Store portable paths even when Node discovers a file via Windows separators.
+const portableName = (root, full) => path.relative(root, full).split(path.sep).join('/');
+
 function localPath(root, name) {
   if (typeof name !== 'string' || !name || path.isAbsolute(name) || name.includes('\\')) {
     fail('Expected a non-empty repository-relative path.');
@@ -23,7 +26,7 @@ function localPath(root, name) {
     fail('Missing review input ' + name + '. Restore it or correct the selected root and input paths before reviewing again.');
   }
   if (!real.startsWith(root + path.sep)) fail(`Symlink leaves the repository: ${name}`);
-  return { full, name: path.relative(root, full).split(path.sep).join('/') };
+  return { full, name: portableName(root, full) };
 }
 
 function snapshot(root, name) {
@@ -80,7 +83,7 @@ function changeFiles(root, dir, receiptFile, result = []) {
     if (entry.isSymbolicLink()) fail('Symlinks inside a change are not supported by this checker.');
     if (entry.isDirectory()) changeFiles(root, full, receiptFile, result);
     else if (entry.isFile() && full !== receiptFile) {
-      result.push(snapshot(root, path.relative(root, full)));
+      result.push(snapshot(root, portableName(root, full)));
       if (result.length > 1000) fail('Change exceeds the bounded review file limit.');
     }
   }
@@ -127,7 +130,7 @@ function currentIdentity(root, change, metadata, projectInputs) {
   if (fs.existsSync(receiptFile)) plainReceipt(receiptFile);
   const changeInputs = changeFiles(root, changeRoot, receiptFile);
   const additionalInputs = metadata.inputs.map(name => snapshot(root, name));
-  if (additionalInputs.some(file => file.path === path.relative(root, receiptFile))) fail('Review cannot bind itself as an input.');
+  if (additionalInputs.some(file => file.path === portableName(root, receiptFile))) fail('Review cannot bind itself as an input.');
   // Read only caller-selected live files. A store receipt never authorizes external reads.
   const live = projectInputs.map(name => snapshot(fs.realpathSync(process.cwd()), name));
   live.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);

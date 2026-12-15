@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { projectFiles, reviewHelper } from './review.js';
 import { program } from '../cli/index.js';
-import { resolveOpenSpecRoot } from '../core/root-selection.js';
+import { canonicalDirectory, resolveOpenSpecRoot } from '../core/root-selection.js';
 import { configurePrds } from './configuration.js';
 import { installAimSpec } from './install.js';
 import { selectSpecialists } from './specialists.js';
@@ -38,7 +38,7 @@ export async function runAimSpec(argv = process.argv) {
     const configFile = ['config.yaml', 'config.yml'].map(name => path.join(target, 'openspec', name)).find(name => fs.existsSync(name));
     if (configFile) {
       const selected = await resolveOpenSpecRoot({startPath:target});
-      if (selected.path !== fs.realpathSync(target)) return; // Never mutate a store implicitly.
+      if (selected.path !== canonicalDirectory(target)) return; // Never mutate a store implicitly.
     }
     installAimSpec(target, {dryRun:true});
   });
@@ -118,7 +118,7 @@ export async function runAimSpec(argv = process.argv) {
     const target = path.resolve(command.args[0] ?? '.');
     if (!fs.existsSync(path.join(target, 'openspec/config.yaml')) && !fs.existsSync(path.join(target, 'openspec/config.yml'))) return;
     const root = await resolveOpenSpecRoot({startPath:target});
-    if (root.path !== fs.realpathSync(target)) {
+    if (root.path !== canonicalDirectory(target)) {
       report('AimSpec store bindings were preserved. Run aimspec setup --store <id>, then aimspec configure --store <id> --prd <path> to configure the selected store explicitly.');
       return;
     }
