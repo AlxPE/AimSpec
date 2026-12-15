@@ -14,6 +14,8 @@ AimSpec distributes a generic team-workflow bundle, an installer that preserves 
 
 The framework includes no adopting project's PRD, product records, credentials, personal notes or installed third-party specialist libraries. Built-in role contracts are maintained here; projects choose and review their own extra skills.
 
+AimSpec 0.2.0 adds AimSpec-only archive preflight and final freshness checks around the native archive operation. Store setup examples select the executable for the active mode. Additional routing, rename verification and receipt handling live in the AimSpec modules and team bundle. The native schema and upstream CLI remain unchanged.
+
 ## Updating the base
 
 1. Keep an `upstream` remote pointing to the official repository and fetch the chosen release.
@@ -32,6 +34,8 @@ AimSpec's current branch omits upstream planning archives, internal documentatio
 
 The upstream `prepare: node build.js` hook remains for source installation. npm 10 runs it during dry-run packing despite `--ignore-scripts`; the audit captures its output with `--foreground-scripts=false` so metadata stays valid JSON. Only that reviewed hook is allowed; custom prepare/prepack/postpack commands are rejected before auditing. Audit only this trusted framework checkout after source review; this command is not a sandbox for untrusted packages.
 
-Unreleased review fixes add sorted/deduplicated enabled skill-file hashes to AimSpec review receipt version 2. Older active receipts need semantic reassessment and recapture; archived history remains unchanged. Binding configuration remains version 1. Omitted role skill fields normalize to null in memory, matching documented instructions-only roles. These are identity/configuration corrections, not new archive gates or evidence that specialists actually executed.
+The 0.2.0 review fixes add sorted/deduplicated enabled skill-file hashes to AimSpec review receipt version 2. Older active receipts need semantic reassessment and recapture; archived history remains unchanged. Binding configuration remains version 1. Omitted role skill fields normalize to null in memory, matching documented instructions-only roles. These are identity/configuration corrections, not new archive gates or evidence that specialists actually executed.
 
-The unreleased lightweight closure update extends the existing managed reconciliation action instead of changing the upstream core profile, schema or archive command. It asks for acceptance-to-executed-check review, relevant rendered regressions, reproducible tooling and run-specific evidence in existing native authority. Axi compatibility changes remain outside AimSpec.
+The lightweight closure update extends the existing managed reconciliation action instead of changing the upstream core profile, schema or archive command. It asks for acceptance-to-executed-check review, relevant rendered regressions, reproducible tooling and run-specific evidence in existing native authority. Axi compatibility changes remain outside AimSpec.
+
+The enforced-sync update adds a read-only AimSpec diagnostic and narrowly mode-guarded checks immediately before forward archive moves. Native discovery/parsing/application semantics are reused; no parallel requirements parser/schema is introduced. A name-scoped AimSpec generation adapter replaces only the known single/bulk archive move steps with the guarded CLI. Upstream template source/skill names and non-AimSpec executable behavior remain unchanged. Archive skip/validation flags cannot waive the AimSpec check. Manual filesystem operations are not prohibited; this is not a universal test/review gate.

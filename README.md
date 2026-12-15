@@ -2,7 +2,7 @@
 
 AimSpec extends OpenSpec with PRD reconciliation and configurable specialist support.
 
-An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. Preview release: **0.1.2**.
+An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. Preview release **0.2.0**.
 
 ## Why AimSpec
 
@@ -32,7 +32,7 @@ After setup, ask naturally: “Use OpenSpec to explore this feature,” or invok
 | 2. Propose | “Propose `add-saved-searches`.” | Creates `openspec/changes/add-saved-searches/` with `proposal.md`, delta `specs/`, `design.md` and `tasks.md` under the standard schema. Review the proposal before implementation. |
 | 3. Apply and verify | “Apply the change and test its acceptance scenarios.” | Updates application code/tests and task progress. Relevant specialist guidance is selected. |
 | 4. Reconcile and review | “Reconcile the PRD and check consistency.” | Updates the configured PRD at product level, or records specific no-impact in `prd-review.json`. Asks about affected ambiguity and captures/checks review evidence. |
-| 5. Sync and archive | “Sync the specs, then archive the completed change.” | Merges deltas into `openspec/specs/<capability>/spec.md`; moves the change and review record into `openspec/changes/archive/`. |
+| 5. Sync and archive | “Sync the specs, then archive the completed change.” | Merges deltas into `openspec/specs/<capability>/spec.md`; the guarded CLI verifies delivery before moving the change into `openspec/changes/archive/`. |
 
 You can revisit earlier artifacts as you learn. Keep detailed scenarios/design in OpenSpec and the readable product summary in the PRD.
 
@@ -61,7 +61,7 @@ In Codex, prefix a skill name with `$`. **Core** skills are installed by default
 Use this if you prefer terminal setup, or let your agent run it. Requires **Node.js 22.20.0+**.
 
 ```sh
-npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.1.2/alxpe-aimspec-0.1.2.tgz
+npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.2.0/alxpe-aimspec-0.2.0.tgz
 cd your-project
 aimspec init --tools codex --scope project
 aimspec configure --prd docs/PRD.md
@@ -79,6 +79,7 @@ These are command families; use `aimspec <command> --help` for flags and subcomm
 | `setup` / `configure --prd <paths>` | Install policies in an existing root/store / bind existing PRDs. |
 | `specialists` | Select configured perspectives by stage, topic and risk. |
 | `review record <change>` / `review check <change>` | Capture / check PRD review content identity. |
+| `sync check <change>` | Read-only check that declared native deltas reached accepted specs. |
 | `new` / `change` / `spec` | Create items / manage changes / inspect specifications. |
 | `list` / `show` / `view` | List items / show one / open the terminal dashboard. |
 | `status` / `instructions` | Inspect artifact readiness / get artifact and lifecycle instructions. |
@@ -101,7 +102,7 @@ These are command families; use `aimspec <command> --help` for flags and subcomm
 
 Product documents stay in their own project. Configure custom roles or bind perspectives to skills your team has reviewed. Instructions-only roles may omit `skill`. Review records track all enabled bound skill files; changes invalidate the record, and missing enabled files stop the check. Higher-risk work requires independent review under the configured policy.
 
-Ordinary completion includes a brief acceptance-to-executed-check review in existing tasks/evidence, even without the optional Verify skill. Use relevant rendered regressions, declared test tooling and fresh per-run evidence paths. The agent authors the review before recording it. AimSpec does not launch specialist agents or download skills automatically. Its checker detects missing, blocked or stale review evidence; a passing check does not certify semantic review or application testing. Lifecycle policies guide the agent and can be bypassed by raw CLI/manual archive operations.
+Ordinary completion includes a brief acceptance-to-executed-check review in existing tasks/evidence, even without the optional Verify skill. Use relevant rendered regressions, declared test tooling and fresh per-run evidence paths. The agent authors the review before recording it. AimSpec does not launch specialist agents or download skills automatically. Its checker detects missing, blocked or stale review evidence; a passing check does not certify semantic review or application testing. AimSpec archive now verifies declared spec synchronization before moving a change, including with `--skip-specs` or `--no-validate`. Generated archive workflows use that command. New AimSpec projects default to `"strictArchive": true` in `openspec/aimspec.json`. This requires a completed checklist, current PRD review, clear decisions and recorded passing verification. Existing bindings keep their settings. Set `false` for standard mode. Manual filesystem moves and the upstream executable are outside this guard.
 
 See [the configuration guide](docs/aimspec.md) for overrides, review records, separate stores and update conflicts.
 

@@ -1,8 +1,18 @@
 # AimSpec changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-15
 
-- Make proportional acceptance-to-executed-check review visible in the existing default closure lifecycle, with relevant rendered regressions, declared tooling and per-change/run evidence. Preserve the native profile/schema, one product PRD, existing tasks and raw archive boundary.
+- Resolve Windows short-path aliases during setup and use portable paths for review inputs.
+
+- Enable strict archive for new bindings. Preserve existing settings, native artifacts and standard mode.
+- Verify renamed requirement bodies, support explicitly selected live store inputs, deduplicate policy paths and locate stale files.
+- Batch specialist queries and document manual PRD edits and proportional refactor verification.
+
+- Preserve project-authored task text, context, and workflow instructions in CLI output while keeping AimSpec commands in generated guidance.
+
+- Enforce native delta synchronization before AimSpec archive, including skip-specs/no-validate paths; add read-only sync diagnostics and route generated archive workflows through the guarded CLI.
+
+- Make proportional acceptance-to-executed-check review visible in the existing default closure lifecycle, with relevant rendered regressions, declared tooling and per-change/run evidence. Preserve the native profile/schema, one product PRD, existing tasks and native upstream behavior.
 
 - Use the AimSpec executable in successful/blocked workflow JSON and human next-step instructions while preserving upstream output outside AimSpec mode.
 - Automatically fingerprint every enabled non-null local specialist skill file in review receipt version 2; reject missing/unsafe bindings and stale skills, ignore disabled roles/routing, and require reassessment of older active receipts.

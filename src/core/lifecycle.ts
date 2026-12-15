@@ -13,6 +13,7 @@
 import { readFileSync } from 'fs';
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 
+import { workflowExecutable } from '../aimspec/references.js';
 import { isKebabId } from './id.js';
 import { resolveConfigFilePath, topLevelLifecyclePairs } from './project-config.js';
 import {
@@ -245,7 +246,7 @@ export function combineLifecycleConfigs(
       fix:
         `Rename or remove ${names} in one of these files: ${read.filePath}, ${project.filePath}.` +
         (preset.collection.downloaded
-          ? " If you change the preset and it's already linked, then run: openspec preset update"
+          ? ` If you change the preset and it's already linked, then run: ${workflowExecutable()} preset update`
           : ''),
     };
   }
@@ -312,7 +313,7 @@ export function toLifecycleError(
     issues: read.issues,
     fix:
       read.fix ??
-      `Fix lifecycle: in ${read.filePath}, then check it with ${withStoreFlag(root, 'openspec lifecycle actions')}.`,
+      `Fix lifecycle: in ${read.filePath}, then check it with ${withStoreFlag(root, `${workflowExecutable()} lifecycle actions`)}.`,
   };
 }
 
@@ -345,7 +346,7 @@ function describeHandling(
   if (completed) {
     parts.push(
       operation === 'create'
-        ? 'Handle `completed` actions once after `openspec new change` succeeds, before writing any planning artifacts.'
+        ? `Handle \`completed\` actions once after \`${workflowExecutable()} new change\` succeeds, before writing any planning artifacts.`
         : 'Handle `completed` actions once, after the operation finishes.'
     );
   }

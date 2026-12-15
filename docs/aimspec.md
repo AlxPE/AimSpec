@@ -27,7 +27,29 @@ The default core profile keeps the upstream Verify skill optional. AimSpec's exi
 
 For relevant UI/copy bugs, use focused rendered/DOM regressions and essential responsive checks; green model tests do not demonstrate rendered quality. Declare runner/browser dependencies and install commands. Use durable pinned framework/test sources rather than temporary paths in reusable manifests. Put screenshots/results in fresh per-change/run locations and link them from the existing authority; keep previous evidence intact.
 
-This is normal agent workflow discipline. Low-level archive can still bypass it, and a current PRD receipt is content identity, not application-test approval or proof of independent specialist execution. Failed or unexecuted material acceptance must remain honestly pending, with unavailable checks and other limits recorded.
+## Strict archive (0.2.0)
+
+Fresh AimSpec bindings set `"strictArchive": true` in `openspec/aimspec.json`. Updates preserve existing bindings. A missing key on an older binding means standard mode. Set the boolean to `false` to opt out. Reassess active reviews after changing policy. No change to archived history is required.
+
+Strict archive requires a nonempty completed tracked checklist and a current review with consistency passed or fixed, clarification resolved or unnecessary, and an executed passing check. Add this entry to the existing `prd-review.json` before recording it.
+
+```json
+{"verification": {"check": "npm test -- catalog", "result": "passed", "evidence": "FR-2 empty and filtered views passed"}}
+```
+
+Use the complete example in the installed `prd/policy.md`. A failure or material untested case keeps the change open. The CLI checks reported evidence and file freshness. It cannot establish actual execution, user approval or test quality. `--yes`, `--skip-specs` and `--no-validate` preserve strict requirements. A behavior-preserving refactor may use `skip_specs: true` in `.openspec.yaml`, a short proposal and design, one tracked regression task and one no-impact review. Declared spec synchronization is separately enforced by AimSpec archive before movement. Failed or unexecuted material acceptance must remain honestly pending, with unavailable checks and other limits recorded.
+
+## Enforced specification synchronization
+
+Before a manual rename, record review with the original requirement still present. AimSpec compares its body and scenarios under the new title. If already renamed without a baseline, restore the original before recording, or explicitly review the complete destination in MODIFIED. Native archive from the untouched original captures the body automatically.
+
+After an agent-managed sync, `aimspec sync check my-change --json` checks the active native deltas against accepted specs without changing them. Missing, stale, partial, invalid or unsafe declared operations fail with actionable diagnostics. Normal `aimspec archive my-change --yes` can apply deltas using the native engine, then verifies the result before archive. For an already-synced change, `aimspec archive my-change --yes --skip-specs` skips merging but still verifies delivery. Preserve the selected `--store` on every command.
+
+Neither `--yes` nor `--no-validate` waives synchronization. A valid documentation-only change has no extra sync document requirement. Existing native formats and the upstream executable remain unchanged. This checks declared native operation results, not unrecorded product scope, application behavior, PRD prose quality or owner approval.
+
+Generated AimSpec single/bulk archive integrations finish through the guarded command instead of a raw move. They stop on failed dependent operations and must not report completion from the last successful shell command after an earlier failure. In a batch, sync/archive each change in the authorized order; excluded but unapplied deltas cannot be silently treated as complete. Resolve authorized scope or leave that change active.
+
+The CLI checks its actual current archive destination/collision; report its returned name/path. Arbitrary manual filesystem moves can bypass executable checks. Refresh existing project integrations using the normal `aimspec update --force` flow; bindings and edited-file conflict protection remain intact.
 
 ## PRD bindings
 
@@ -51,6 +73,7 @@ Edit `openspec/aimspec.json`. Built-in contracts supply lightweight product, eng
 ```json
 {
   "version": 1,
+  "strictArchive": true,
   "prd": {
     "documents": ["docs/PRD.md"],
     "policy": "openspec/extensions/aimspec/prd/policy.md"
@@ -89,6 +112,8 @@ This conservative configured-skill identity does not prove those skills were sel
 aimspec specialists --stage apply --risk medium --topic database --json
 ```
 
+Group stages with the same risk and topic using `aimspec specialists --stage explore,propose,apply,verify --json`. The result provides a routing map and each selected contract once. Refresh after a binding, topic, store or risk change.
+
 Stages: `explore`, `propose`, `specs`, `design`, `apply`, `verify`, `reconcile`, `archive`. Product defaults cover explore/propose/specs/reconcile; engineering covers design/apply; review covers verify/archive and risks requiring independent review. Risk values: low, medium, high.
 
 Selection returns instructions and paths. The agent must read and actually use them. One coordinating agent is the default; separate reviewer agents require authorization under the project's adopted policy. The command does not launch agents, install skills or prove independence.
@@ -110,11 +135,18 @@ aimspec specialists --store team-planning --stage reconcile --risk medium
 aimspec review check my-change --store team-planning
 ```
 
-Keep the selected `--store` flag on follow-up commands. Files and bindings resolve inside that selected root. Cross-root/symlink escapes are rejected; no automatic access to another code repository is granted.
+Keep the selected `--store` flag on follow-up commands. Files and bindings resolve inside that selected root. Cross-root escapes are rejected. To verify live code without copying it, explicitly supply files relative to the command directory. The paths must stay inside it. Use the same directory and selection each time. A store receipt cannot authorize reading files outside the store by itself. Only paths and content hashes go into the receipt.
+
+```sh
+aimspec review record my-change --store team-planning --project-input src/app.js test/app.js
+aimspec review check my-change --store team-planning --project-input src/app.js test/app.js
+aimspec sync check my-change --store team-planning --project-input src/app.js test/app.js
+aimspec archive my-change --yes --skip-specs --store team-planning --project-input src/app.js test/app.js
+```
 
 ## Enforcement boundaries
 
-Lifecycle hooks supply instructions to the coding agent. They do not run a background PRD writer, a specialist process or an enforced universal archive gate. Raw CLI/manual moves can bypass the agent workflow. Use review evidence plus project CI/release policy for stronger guarantees.
+Lifecycle hooks guide PRD reconciliation, testing and specialist selection; they run no background PRD writer or specialist process. The AimSpec CLI separately enforces declared native spec synchronization before archive. It is not a universal application-test or semantic-review gate. Manual filesystem moves and the upstream executable can bypass AimSpec enforcement. Use actual review/test evidence and project CI/release policy for broader guarantees.
 
 ## Maintainers
 

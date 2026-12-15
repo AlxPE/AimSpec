@@ -7,6 +7,7 @@
  * this command.
  */
 
+import { workflowExecutable } from '../../aimspec/references.js';
 import chalk from 'chalk';
 import type { Ora } from 'ora';
 import path from 'path';
@@ -95,7 +96,7 @@ function printCreatedChangeHuman(
   if (payload.change.preset) {
     printText(`Preset: ${payload.change.preset}`);
   }
-  printText(`Next: ${withStoreFlag(root, `openspec status --change ${payload.change.id}`)}`);
+  printText(`Next: ${withStoreFlag(root, `${workflowExecutable()} status --change ${payload.change.id}`)}`);
 }
 
 /**
@@ -120,7 +121,7 @@ function printImplicitRootNotice(root: ResolvedOpenSpecRoot): void {
   );
   printText(
     chalk.dim(
-      'Run `openspec init` to finish setting this project up, or delete that directory if you meant a different project.'
+      `Run \`${workflowExecutable()} init\` to finish setting this project up, or delete that directory if you meant a different project.`
     )
   );
 }
