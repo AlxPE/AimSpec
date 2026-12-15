@@ -10,7 +10,7 @@ Before PRD recording or ordinary archive, select the review perspective with `ai
 - Reuse executed evidence while its relevant inputs, scope and environment remain current; rerun affected checks after changes, failures or new risks rather than repeating a whole suite by ritual. Execute relevant checks, recording failures and unavailable tooling honestly. Keep affected material acceptance pending when it failed or was not checked. State other unperformed browser/device/accessibility/release checks as limits; browser emulation is not physical-device proof.
 - Declare test dependencies, versions and runner/browser-install commands. Prefer pinned durable release sources over temporary package paths in reusable manifests; record the tested build/source identity.
 - Save new screenshots/results in a unique per-change/run location, for example `openspec/changes/<change>/evidence/<unique-run-id>/`. Link it from existing tasks/evidence and retain earlier run files. Never overwrite historical evidence or recapture its identity as if it were a new observation.
-- A role contract is guidance, not an independent worker. Record actual reviewer participation when policy requires it. These are ordinary agent-closure instructions; raw archive and content freshness checks remain separate, without a universal application-test gate.
+- A role contract is guidance, not an independent worker. Record actual reviewer participation when policy requires it. These are ordinary agent-closure instructions; content freshness does not establish application testing. AimSpec separately verifies declared spec synchronization at its archive boundary.
 
 ## PRD reconciliation
 
@@ -35,4 +35,8 @@ Example assessment (the agent writes this; the checker never invents it):
 }
 ```
 
-The checker verifies structure and named content identity. It cannot prove complete input selection, semantic correctness, owner approval, conversational compliance, test truth or release readiness. Hooks return agent instructions; they run no specialist process or prose generator. Raw CLI/manual archives can bypass the agent process. Archived records retain historical input paths and are not live freshness receipts.
+The checker verifies structure and named content identity. It cannot prove complete input selection, semantic correctness, owner approval, conversational compliance, test truth or release readiness. Hooks return agent instructions; they run no specialist process or prose generator. Manual filesystem moves and the upstream executable can bypass AimSpec; the public AimSpec archive command enforces declared spec delivery. Archived records retain historical input paths and are not live freshness receipts.
+
+## Final guarded archive
+
+After intelligent native sync, run `aimspec sync check <change> --json` with the selected `--store`. Stop on failure. Complete through `aimspec archive <change> --yes --skip-specs --json`, not a raw filesystem move; normal archive without skip-specs may apply native deltas first. The CLI always verifies declared operations before movement. No-validate and yes do not waive this. Inspect each dependent result and fail fast; a later passing command cannot erase an earlier sync error. This adds no product document or review schema and does not certify tests or semantic approval.

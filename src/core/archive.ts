@@ -38,6 +38,7 @@ import {
 import { confirmPrompt, isNonInteractivePromptError } from '../utils/interactive.js';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { folderStyleNameProblem } from './id.js';
+import { assertSpecSync, SpecSyncError } from '../aimspec/spec-sync.js';
 import {
   describeNestedChange,
   findNestedChangesIn,
@@ -1363,6 +1364,20 @@ export class ArchiveCommand {
     const archiveDir = root.archiveDir;
     const mainSpecsDir = root.specsDir;
 
+    const verifyAimSpecSync = async (): Promise<void> => {
+      if (process.env.AIMSPEC_MODE !== '1') return;
+      try { await assertSpecSync(root.path, changeName!); }
+      catch (error) {
+        if (!(error instanceof SpecSyncError)) throw error;
+        const first = error.result.issues[0];
+        throw new ArchiveBlockedError(
+          'archive_specs_unsynchronized',
+          `${first.message}${error.result.issues.length > 1 ? ` (${error.result.issues.length} synchronization issues)` : ''}`,
+          withStoreFlag(root, `aimspec sync check ${quoteChangeName(changeName!)} --json`) + '. ' + first.fix
+        );
+      }
+    };
+
     const openspecDir = path.dirname(changesDir);
 
     // openspec/, changes/ and specs/ may be project-owned symlinks to another
@@ -2259,6 +2274,7 @@ export class ArchiveCommand {
                 }
               }
             };
+            await verifyAimSpecSync();
             await moveDirectory(changeDir, archivePath, {
               verifyCopiedDestination: verifyArchivedDeltas,
             });
@@ -2321,6 +2337,7 @@ export class ArchiveCommand {
     // appeared while we were working. Report that as the collision it is: a raw
     // ENOTEMPTY from rename would otherwise degrade to a bare `archive_error`.
       if (!changeArchived) {
+        await verifyAimSpecSync();
         await assertArchiveDestinationAvailable(archivePath, archiveName);
         archiveClaim = await claimArchiveDestination(archivePath, archiveName);
         await assertArchiveDestinationAvailable(archivePath, archiveName);

@@ -1,0 +1,49 @@
+## Purpose
+
+Keep completed changes and accepted detailed specifications consistent by verifying declared native operations before AimSpec archives a change.
+
+## ADDED Requirements
+
+### Requirement: Users can check synchronization without changing files
+AimSpec SHALL provide a read-only check of an active change's declared native spec operations against the selected project's accepted specs, using native application semantics and actionable results.
+
+#### Scenario: Missing or stale delivered behavior
+- **WHEN** an added requirement is missing or a modified block differs from the declared delta
+- **THEN** the check fails and identifies the affected capability without rewriting project files
+
+#### Scenario: Complete native operations
+- **WHEN** declared additions, modifications, removals and renames are fully reflected in accepted specs
+- **THEN** the check passes, preserving authored format and unrelated requirements
+
+### Requirement: Archive requires synchronized declared specifications
+AimSpec archive SHALL refuse to move an active change when its declared native operations remain unapplied or cannot be verified. Skipping merge or validation SHALL not waive this check.
+
+#### Scenario: Agent merge failed before writing
+- **WHEN** the caller archives with skip-specs after an unsuccessful merge
+- **THEN** AimSpec returns failure with the active change and accepted specs intact
+
+#### Scenario: Native automatic merge
+- **WHEN** normal archive successfully applies the native delta
+- **THEN** AimSpec verifies the result before moving the completed change
+
+#### Scenario: No spec changes
+- **WHEN** a valid documentation-only change declares no spec operations
+- **THEN** synchronization adds no extra document or merge requirement
+
+### Requirement: Supported workflow integrations use guarded archive
+Generated AimSpec single and bulk archive instructions SHALL route final moves through the guarded AimSpec CLI and stop on failed dependent operations.
+
+#### Scenario: Agent-managed merge
+- **WHEN** an agent completes an intelligent sync using an installed AimSpec integration
+- **THEN** final archive uses the guarded command rather than an unverified filesystem move
+
+### Requirement: Selected roots and native compatibility remain intact
+Synchronization checks SHALL respect the selected project/store, nested capability paths and native cross-platform path containment. The upstream executable SHALL retain its existing behavior.
+
+#### Scenario: Explicit store and Windows paths
+- **WHEN** a caller selects a store on a supported operating system, including Windows
+- **THEN** only that store's declared native inputs and targets are checked using platform-aware paths
+
+#### Scenario: Upstream archive
+- **WHEN** the upstream executable runs outside AimSpec mode
+- **THEN** AimSpec's new guard does not change its archive behavior

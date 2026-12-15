@@ -6,6 +6,7 @@ import { resolveOpenSpecRoot } from '../core/root-selection.js';
 import { configurePrds } from './configuration.js';
 import { installAimSpec } from './install.js';
 import { selectSpecialists } from './specialists.js';
+import { checkSpecSync } from './spec-sync.js';
 
 async function selectedRoot(store?: string) {
   const root = await resolveOpenSpecRoot({ startPath: process.cwd(), store });
@@ -69,6 +70,17 @@ export async function runAimSpec(argv = process.argv) {
         }
         if (result.independentReviewRequired) console.log('Independent review required before closure; this command does not launch or attest a review.');
       }
+    });
+  program.command('sync').description('Inspect declared native spec synchronization')
+    .command('check <change>').option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
+    .action(async (change: string, options: {store?:string;json?:boolean}) => {
+      const result = await checkSpecSync(await selectedRoot(options.store), change);
+      if (options.json) console.log(JSON.stringify(result, null, 2));
+      else {
+        console.log(`Spec synchronization ${result.status}: ${change}`);
+        for (const issue of result.issues) console.log(`${issue.code}: ${issue.message}\nFix: ${issue.fix}`);
+      }
+      if (result.status !== 'synchronized') process.exitCode = 1;
     });
   const review = program.command('review').description('Capture/check PRD review identity without generating prose');
   for (const operation of ['record', 'check']) review.command(`${operation} <change>`).option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')

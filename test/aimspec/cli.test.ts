@@ -70,7 +70,7 @@ describe('real AimSpec executable',()=>{
   }
   const policy=fs.readFileSync(path.join(root,'openspec/extensions/aimspec/prd/policy.md'),'utf8');
   expect(policy).toContain('rendered/DOM');expect(policy).toContain('unique per-change/run');
-  expect(policy).toContain('raw archive');
+  expect(policy).toContain('AimSpec archive command enforces declared spec delivery');
   expect(fs.existsSync(path.join(root,'BACKLOG.json'))).toBe(false);
  });
  it('keeps missing-review rejection distinct from deliberately raw archive behavior',()=>{
@@ -103,6 +103,76 @@ describe('real AimSpec executable',()=>{
    const main=fs.readFileSync(path.join(root,'openspec/specs/demo-entries/spec.md'),'utf8');expect(main).toContain(first.trim());
    if(name==='remove-entries')expect(main).toContain(second.trim());
   }
+ });
+ it('blocks skipped synchronization even with no-validate and preserves active files and receipt',()=>{
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','missed-sync']);
+  const change=path.join(root,'openspec/changes/missed-sync');
+  const requirement='### Requirement: New behavior\nThe system SHALL expose new behavior.\n\n#### Scenario: Expose behavior\n- **WHEN** requested\n- **THEN** it is visible\n';
+  fs.mkdirSync(path.join(change,'specs/demo'),{recursive:true});fs.writeFileSync(path.join(change,'specs/demo/spec.md'),'## ADDED Requirements\n'+requirement);
+  fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic implementation.\n');fs.writeFileSync(path.join(change,'prd-review.json'),'receipt bytes preserved');
+  const before=fs.readFileSync(path.join(change,'specs/demo/spec.md'));
+  const diagnostic=JSON.parse(run(root,['sync','check','missed-sync','--json'],false).stdout);expect(diagnostic.status).toBe('pending');
+  for(const validation of [[],['--no-validate']]){
+   const blocked=JSON.parse(run(root,['archive','missed-sync','--yes','--skip-specs','--json',...validation],false).stdout);
+   expect(blocked.status[0].code).toBe('archive_specs_unsynchronized');expect(blocked.status[0].fix).toContain('aimspec sync check');
+   expect(fs.existsSync(change)).toBe(true);expect(fs.readFileSync(path.join(change,'specs/demo/spec.md'))).toEqual(before);
+   expect(fs.readFileSync(path.join(change,'prd-review.json'),'utf8')).toBe('receipt bytes preserved');
+   expect(fs.existsSync(path.join(root,'openspec/specs/demo/spec.md'))).toBe(false);
+   expect(fs.existsSync(path.join(root,'openspec/changes/archive'))&&fs.readdirSync(path.join(root,'openspec/changes/archive')).some(name=>name.endsWith('-missed-sync'))).toBe(false);
+  }
+  run(root,['archive','missed-sync','--yes','--json']);expect(fs.existsSync(change)).toBe(false);
+  expect(fs.readFileSync(path.join(root,'openspec/specs/demo/spec.md'),'utf8')).toContain(requirement.trim());
+ });
+ it('rejects self-renames in read-only check and guarded archive without movement',()=>{
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','self-rename']);
+  const change=path.join(root,'openspec/changes/self-rename');const main=path.join(root,'openspec/specs/demo/spec.md');const source=path.join(change,'specs/demo/spec.md');
+  fs.mkdirSync(path.dirname(main),{recursive:true});fs.writeFileSync(main,'# Demo\n\n## Purpose\nA synthetic capability for native self-rename rejection.\n\n## Requirements\n\n### Requirement: A\nThe system SHALL show this behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is visible\n');
+  fs.mkdirSync(path.dirname(source),{recursive:true});fs.writeFileSync(source,'## RENAMED Requirements\n- FROM: `### Requirement: A`\n- TO: `### Requirement: A`\n');fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic fixture.\n');
+  const sourceBefore=fs.readFileSync(source);const mainBefore=fs.readFileSync(main);
+  const diagnostic=JSON.parse(run(root,['sync','check','self-rename','--json'],false).stdout);expect(diagnostic.status).toBe('invalid');
+  const blocked=JSON.parse(run(root,['archive','self-rename','--yes','--skip-specs','--no-validate','--json'],false).stdout);expect(blocked.status[0].code).toBe('archive_specs_unsynchronized');
+  expect(fs.existsSync(change)).toBe(true);expect(fs.readFileSync(source)).toEqual(sourceBefore);expect(fs.readFileSync(main)).toEqual(mainBefore);
+  expect(fs.existsSync(path.join(root,'openspec/changes/archive'))&&fs.readdirSync(path.join(root,'openspec/changes/archive')).some(name=>name.endsWith('-self-rename'))).toBe(false);
+ });
+ it.each(['chain','cycle','retirement'])('archives native automatic rename combinations: %s',kind=>{
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','rename-combination']);
+  const change=path.join(root,'openspec/changes/rename-combination');const main=path.join(root,'openspec/specs/demo/spec.md');
+  fs.mkdirSync(path.dirname(main),{recursive:true});fs.writeFileSync(main,'# Demo\n\n## Purpose\nA synthetic capability for native combined operation archive checks.\n\n## Requirements\n\n### Requirement: A\nThe system SHALL expose this behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is available\n');
+  let delta='## RENAMED Requirements\n- FROM: `### Requirement: A`\n- TO: `### Requirement: B`\n';
+  if(kind==='retirement'){
+   delta+='\n## REMOVED Requirements\n- `### Requirement: B`\n';fs.writeFileSync(path.join(change,'.openspec.yaml'),'schema: spec-driven\nretire_capabilities: true\n');
+  }else delta+='- FROM: `### Requirement: B`\n- TO: `### Requirement: '+(kind==='chain'?'C':'A')+'`\n';
+  fs.mkdirSync(path.join(change,'specs/demo'),{recursive:true});fs.writeFileSync(path.join(change,'specs/demo/spec.md'),delta);fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic checks.\n');
+  run(root,['archive','rename-combination','--yes','--json']);expect(fs.existsSync(change)).toBe(false);
+  if(kind==='retirement')expect(fs.existsSync(main)).toBe(false);else expect(fs.readFileSync(main,'utf8')).toContain('### Requirement: '+(kind==='chain'?'C':'A'));
+ });
+ it('rolls native automatic writes back when no-validate leaves a declared retirement incomplete',()=>{
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','incomplete-retirement']);
+  const change=path.join(root,'openspec/changes/incomplete-retirement');const main=path.join(root,'openspec/specs/demo/spec.md');
+  fs.mkdirSync(path.dirname(main),{recursive:true});const previous='# Demo\n\n## Purpose\nA synthetic capability for native rollback validation.\n\n## Requirements\n\n### Requirement: Gone\nThe system SHALL show behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is visible\n';fs.writeFileSync(main,previous);
+  fs.writeFileSync(path.join(change,'.openspec.yaml'),'schema: spec-driven\nretire_capabilities: true\n');fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic fixture.\n');
+  fs.mkdirSync(path.join(change,'specs/demo'),{recursive:true});fs.writeFileSync(path.join(change,'specs/demo/spec.md'),'## REMOVED Requirements\n- `### Requirement: Gone`\n');
+  const blocked=JSON.parse(run(root,['archive','incomplete-retirement','--yes','--no-validate','--json'],false).stdout);
+  expect(blocked.status[0].code).toBe('archive_specs_unsynchronized');expect(fs.existsSync(change)).toBe(true);expect(fs.readFileSync(main,'utf8')).toBe(previous);
+ });
+ it('checks only the explicit store and allows manually delivered specs through guarded skip',()=>{
+  const root=fixture();const store=path.join(root,'planning');run(root,['store','setup','sync-store','--path',store,'--no-init-git','--json']);
+  run(root,['new','change','store-sync','--store','sync-store']);const change=path.join(store,'openspec/changes/store-sync');
+  const requirement='### Requirement: Store behavior\nThe system SHALL expose store behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is available\n';
+  fs.mkdirSync(path.join(change,'specs/area/demo'),{recursive:true});fs.writeFileSync(path.join(change,'specs/area/demo/spec.md'),'## ADDED Requirements\n'+requirement);
+  fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete fixture.\n');
+  expect(JSON.parse(run(root,['sync','check','store-sync','--store','sync-store','--json'],false).stdout).status).toBe('pending');
+  fs.mkdirSync(path.join(store,'openspec/specs/area/demo'),{recursive:true});fs.writeFileSync(path.join(store,'openspec/specs/area/demo/spec.md'),'# Demo\n\n## Purpose\nA synthetic capability to validate explicit store selection.\n\n## Requirements\n\n'+requirement);
+  expect(JSON.parse(run(root,['sync','check','store-sync','--store','sync-store','--json']).stdout).status).toBe('synchronized');
+  run(root,['archive','store-sync','--store','sync-store','--yes','--skip-specs','--json']);expect(fs.existsSync(change)).toBe(false);
+  expect(fs.existsSync(path.join(root,'openspec/specs'))).toBe(false);
+ });
+ it('keeps upstream skip-specs archive outside the AimSpec synchronization guard',()=>{
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','upstream-raw']);
+  const change=path.join(root,'openspec/changes/upstream-raw');fs.mkdirSync(path.join(change,'specs/demo'),{recursive:true});
+  fs.writeFileSync(path.join(change,'specs/demo/spec.md'),'## ADDED Requirements\n### Requirement: Behavior\nThe system SHALL show behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is visible\n');fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete fixture.\n');
+  const result=spawnSync(process.execPath,[path.resolve('bin/openspec.js'),'archive','upstream-raw','--yes','--skip-specs','--json'],{cwd:root,encoding:'utf8',timeout:30000,env:{...process.env,AIMSPEC_MODE:'0',DO_NOT_TRACK:'1',OPENSPEC_TELEMETRY:'0',XDG_CONFIG_HOME:path.join(root,'.state/config'),XDG_DATA_HOME:path.join(root,'.state/data')}});
+  expect(result.status,result.stderr).toBe(0);expect(fs.existsSync(change)).toBe(false);expect(fs.existsSync(path.join(root,'openspec/specs/demo/spec.md'))).toBe(false);
  });
  it('keeps explicit store configuration and receipts inside the selected store',()=>{
   const root=fixture();const store=path.join(root,'planning');

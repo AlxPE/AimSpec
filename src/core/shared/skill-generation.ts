@@ -1,4 +1,5 @@
 import { aimSpecReferences } from '../../aimspec/references.js';
+import { aimSpecArchiveInstructions } from '../../aimspec/archive-workflow.js';
 /**
  * Skill Generation Utilities
  *
@@ -137,7 +138,7 @@ export function getCommandContents(workflowFilter?: readonly string[]): CommandC
     description: template.description,
     category: template.category,
     tags: template.tags,
-    body: template.content,
+    body: aimSpecReferences(aimSpecArchiveInstructions(template.content, id)),
   }));
 }
 
@@ -154,8 +155,8 @@ export function generateSkillContent(
   transformInstructions?: (instructions: string) => string
 ): string {
   const instructions = aimSpecReferences(transformInstructions
-    ? transformInstructions(template.instructions)
-    : template.instructions);
+    ? transformInstructions(aimSpecArchiveInstructions(template.instructions, template.name))
+    : aimSpecArchiveInstructions(template.instructions, template.name));
 
   return `---
 name: ${template.name}

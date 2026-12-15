@@ -23,7 +23,7 @@ lifecycle:
         Ask the owner when affected PRD/feature intent is ambiguous or conflicting, using an interactive questionnaire when available with a recommended answer and useful alternatives. Wait for the answer before finalizing affected meaning or closing the change. Code presence, assumed defaults, elapsed time and a no-impact label are not answers. Independent work may continue.
         Quickly review the whole PRD for coverage, contradictions, terminology, roles/platforms, design/rules alignment and honest status. Record passed, fixed or blocked in the existing change review; do not create parallel requirements or decision registers.
         Author prd-review.json in the selected active change with outcome, rationale, sections, inputs, consistency and clarification. Mark final tasks complete, then run aimspec review record <change> and aimspec review check <change>, preserving any --store flag. Blocked consistency or clarification cannot be recorded as closure-ready. Do not recapture stale hashes without reassessing semantics.
-        These are agent instructions and named-input freshness checks, not autonomous PRD generation, proof of tests or universal archive enforcement. Raw/manual archive paths can bypass this workflow.
+        These are agent instructions and named-input freshness checks, not autonomous PRD generation, proof of tests or universal archive enforcement. AimSpec CLI separately enforces declared spec synchronization; generated archive integrations use it. Manual filesystem moves and the upstream executable remain outside that guard.
   triggers:
     - on: change.create.before
       action: aimspec-specialists

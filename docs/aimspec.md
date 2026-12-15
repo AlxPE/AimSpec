@@ -27,7 +27,17 @@ The default core profile keeps the upstream Verify skill optional. AimSpec's exi
 
 For relevant UI/copy bugs, use focused rendered/DOM regressions and essential responsive checks; green model tests do not demonstrate rendered quality. Declare runner/browser dependencies and install commands. Use durable pinned framework/test sources rather than temporary paths in reusable manifests. Put screenshots/results in fresh per-change/run locations and link them from the existing authority; keep previous evidence intact.
 
-This is normal agent workflow discipline. Low-level archive can still bypass it, and a current PRD receipt is content identity, not application-test approval or proof of independent specialist execution. Failed or unexecuted material acceptance must remain honestly pending, with unavailable checks and other limits recorded.
+PRD/testing review remains agent workflow discipline, and a current PRD receipt is content identity, not application-test approval or proof of independent specialist execution. Declared spec synchronization is separately enforced by AimSpec archive before movement. Failed or unexecuted material acceptance must remain honestly pending, with unavailable checks and other limits recorded.
+
+## Enforced specification synchronization
+
+After an agent-managed sync, `aimspec sync check my-change --json` checks the active native deltas against accepted specs without changing them. Missing, stale, partial, invalid or unsafe declared operations fail with actionable diagnostics. Normal `aimspec archive my-change --yes` can apply deltas using the native engine, then verifies the result before archive. For an already-synced change, `aimspec archive my-change --yes --skip-specs` skips merging but still verifies delivery. Preserve the selected `--store` on every command.
+
+Neither `--yes` nor `--no-validate` waives synchronization. A valid documentation-only change has no extra sync document requirement. Existing native formats and the upstream executable remain unchanged. This checks declared native operation results, not unrecorded product scope, application behavior, PRD prose quality or owner approval.
+
+Generated AimSpec single/bulk archive integrations finish through the guarded command instead of a raw move. They stop on failed dependent operations and must not report completion from the last successful shell command after an earlier failure. In a batch, sync/archive each change in the authorized order; excluded but unapplied deltas cannot be silently treated as complete. Resolve authorized scope or leave that change active.
+
+The CLI checks its actual current archive destination/collision; report its returned name/path. Arbitrary manual filesystem moves can bypass executable checks. Refresh existing project integrations using the normal `aimspec update --force` flow; bindings and edited-file conflict protection remain intact.
 
 ## PRD bindings
 
@@ -114,7 +124,7 @@ Keep the selected `--store` flag on follow-up commands. Files and bindings resol
 
 ## Enforcement boundaries
 
-Lifecycle hooks supply instructions to the coding agent. They do not run a background PRD writer, a specialist process or an enforced universal archive gate. Raw CLI/manual moves can bypass the agent workflow. Use review evidence plus project CI/release policy for stronger guarantees.
+Lifecycle hooks guide PRD reconciliation, testing and specialist selection; they run no background PRD writer or specialist process. The AimSpec CLI separately enforces declared native spec synchronization before archive. It is not a universal application-test or semantic-review gate. Manual filesystem moves and the upstream executable can bypass AimSpec enforcement. Use actual review/test evidence and project CI/release policy for broader guarantees.
 
 ## Maintainers
 
