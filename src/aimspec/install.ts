@@ -156,10 +156,12 @@ export function installAimSpec(root: string, options: { dryRun?: boolean } = {})
     let value: unknown;
     try { value = JSON.parse(existingBinding); } catch { fail('Invalid openspec/aimspec.json'); }
     if (!object(value) || value.version !== 1) fail('Unsupported openspec/aimspec.json version');
+    if (object(value) && value.strictArchive !== undefined && typeof value.strictArchive !== 'boolean') fail('strictArchive must be true or false.');
     preserved.add(bindingName);
   } else {
     plan(bindingName, JSON.stringify({
       version: 1,
+      strictArchive: true,
       prd: { documents: [], policy: `${installed}/prd/policy.md` },
       specialists: { enabled: true, roles: { product: { skill: null }, engineering: { skill: null }, review: { skill: null } } },
     }, null, 2) + '\n');

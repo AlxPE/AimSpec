@@ -1,6 +1,6 @@
 # Specialist routing
 
-Select expertise for the current work and risk. `aimspec specialists --stage <stage> --risk <risk> --topic <topic>` reads the selected project's `openspec/aimspec.json` and reports relevant built-in role contracts and configured local skills.
+Select expertise for the current work and risk. For the same store, topic and risk, group stages in one request such as `aimspec specialists --stage explore,propose,apply,verify --risk medium --json`. Follow the stage-to-role mapping and reuse contracts until the inputs or bindings change. `aimspec specialists --stage <stage> --risk <risk> --topic <topic>` reads the selected project's `openspec/aimspec.json` and reports relevant built-in role contracts and configured local skills.
 
 - Product: user problem, scope, functional acceptance, platform distinctions and PRD consistency.
 - Engineering: technical approach, compatibility, implementation and failure modes.

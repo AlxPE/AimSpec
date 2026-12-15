@@ -23,7 +23,7 @@ function fixture(yml=false) {
   write('src/checkout.ts','export const version=1;\n');
   write('openspec/changes/example/tasks.md','- [x] Implement and verify.\n');
   write('openspec/changes/example/.openspec.yaml','schema: spec-driven\ncreated: 2026-01-01\nskip_specs: true\n');
-  const assessment={outcome:'no-impact',rationale:'The existing FR-12 summary covers the authorized change.',sections:['Functions: FR-12'],inputs:['src/checkout.ts'],consistency:'passed',clarification:{status:'not-needed',summary:'No affected product decision is ambiguous.'}};
+  const assessment={verification:{check:'Run fixture checks',result:'passed',evidence:'Expected output matched'},outcome:'no-impact',rationale:'The existing FR-12 summary covers the authorized change.',sections:['Functions: FR-12'],inputs:['src/checkout.ts'],consistency:'passed',clarification:{status:'not-needed',summary:'No affected product decision is ambiguous.'}};
   write(receipt,JSON.stringify(assessment));
   const update=(edit:(config:any)=>void) => {const config=JSON.parse(read(binding)); edit(config);write(binding,JSON.stringify(config));};
   return {root,write,read,update,assessment};
@@ -92,6 +92,18 @@ describe('content-bound PRD reconciliation',()=>{
   it('requires an owner-selected PRD rather than fabricating one',()=>{
     const f=fixture();expect(()=>recordReview(f.root,'example')).toThrow(/Choose existing PRDs/);
     expect(JSON.parse(f.read(binding)).prd.documents).toEqual([]);
+  });
+  it('strict verification is mandatory, bound and deduplicated',()=>{
+    const f=fixture();configurePrds(f.root,['docs/PRD.md']);
+    for(const verification of [undefined,{}, {...f.assessment.verification,result:'failed'}, {...f.assessment.verification,evidence:'  '}]){
+      f.write(receipt,JSON.stringify({...f.assessment,verification}));
+      expect(()=>recordReview(f.root,'example')).toThrow(/verification/i);
+    }
+    f.write(receipt,JSON.stringify(f.assessment));
+    const r=recordReview(f.root,'example');
+    expect(new Set(r.policy.map((x:{path:string})=>x.path)).size).toBe(r.policy.length);
+    r.verification.evidence='Changed observation'; f.write(receipt,JSON.stringify(r));
+    expect(()=>checkReview(f.root,'example')).toThrow(/assessment changed/);
   });
   it('records no-impact and checks read-only against the selected root',()=>{
     const f=fixture();configurePrds(f.root,['docs/PRD.md']);const original=f.read('docs/PRD.md');

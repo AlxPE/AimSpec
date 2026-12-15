@@ -1,4 +1,5 @@
 import * as os from 'node:os';
+import { workflowExecutable } from '../aimspec/references.js';
 import { asErrorMessage, emitFailure, printJson } from './shared-output.js';
 import * as path from 'node:path';
 
@@ -406,12 +407,14 @@ function printMutationHuman(
   }
   console.log('');
   console.log('Next: run normal OpenSpec commands against this store, for example:');
-  console.log(`  openspec new change <change-id> --store ${payload.store.id}`);
+  const executable = workflowExecutable();
+  if (executable === 'aimspec') console.log(`  aimspec setup --store ${payload.store.id}`);
+  console.log(`  ${executable} new change <change-id> --store ${payload.store.id}`);
   if (payload.git.is_repository) {
     const shareRemote = remotes?.canonical ?? remotes?.observed;
     console.log(
       shareRemote
-        ? `Share it: teammates clone ${shareRemote} and run openspec store register <path>.`
+        ? `Share it: teammates clone ${shareRemote} and run ${executable} store register <path>.`
         : 'Share this store by committing and pushing it like any Git repo.'
     );
   }

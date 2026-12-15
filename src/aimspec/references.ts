@@ -6,9 +6,7 @@ export function aimSpecReferences(text: string): string {
     .replaceAll('Bash(openspec:*)', 'Bash(aimspec:*)')
     .replaceAll('Requires openspec CLI', 'Requires AimSpec CLI');
 }
-export function aimSpecJson(value: unknown): unknown {
-  if (typeof value === 'string') return aimSpecReferences(value);
-  if (Array.isArray(value)) return value.map(aimSpecJson);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, aimSpecJson(v)]));
-  return value;
+/** Use only when composing framework-owned commands. */
+export function workflowExecutable(): 'aimspec' | 'openspec' {
+  return process.env.AIMSPEC_MODE === '1' ? 'aimspec' : 'openspec';
 }

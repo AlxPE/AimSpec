@@ -5,12 +5,14 @@
  * Includes both artifact instructions and apply instructions.
  */
 
+import { aimSpecReferences, workflowExecutable } from '../../aimspec/references.js';
 import type { Ora } from 'ora';
 import path from 'path';
 import * as fs from 'fs';
 import {
   loadChangeContext,
   generateInstructions,
+  getPackageSchemasDir,
   loadSchemaFromDir,
   resolveArtifactOutputs,
   type ArtifactInstructions,
@@ -143,7 +145,7 @@ export async function instructionsCommand(
       options.change,
       projectRoot,
       root.changesDir,
-      { newChangeHint: withStoreFlag(root, 'openspec new change <name>') }
+      { newChangeHint: withStoreFlag(root, `${workflowExecutable()} new change <name>`) }
     );
 
     // Validate schema if explicitly provided
@@ -182,6 +184,16 @@ export async function instructionsCommand(
       projectConfig,
       references,
     });
+    if (usesBundledSchema(context.schemaDir)) {
+      instructions.description = aimSpecReferences(instructions.description);
+      if (instructions.instruction !== undefined) {
+        instructions.instruction = aimSpecReferences(instructions.instruction);
+      }
+      instructions.template = aimSpecReferences(instructions.template);
+      for (const dependency of instructions.dependencies) {
+        dependency.description = aimSpecReferences(dependency.description);
+      }
+    }
     const isBlocked = instructions.dependencies.some((d) => !d.done);
 
     spinner?.stop();
@@ -196,6 +208,11 @@ export async function instructionsCommand(
     spinner?.stop();
     throw error;
   }
+}
+
+function usesBundledSchema(schemaDir: string): boolean {
+  return process.env.AIMSPEC_MODE === '1' &&
+    path.dirname(path.resolve(schemaDir)) === path.resolve(getPackageSchemasDir());
 }
 
 export function printInstructionsText(instructions: ArtifactInstructions, isBlocked: boolean): void {
@@ -418,8 +435,8 @@ function describeArtifactRemedy(
   const target = artifactId ?? '<artifact>';
   const verb = options.many ? 'Create each with' : 'Create it with';
   return (
-    `${verb} \`openspec instructions ${target} --change ${changeName}\`` +
-    ` (\`openspec status --change ${changeName}\` shows what is left).`
+    `${verb} \`${workflowExecutable()} instructions ${target} --change ${changeName}\`` +
+    ` (\`${workflowExecutable()} status --change ${changeName}\` shows what is left).`
   );
 }
 
@@ -509,7 +526,7 @@ async function collectApplyWarnings(input: {
   if (specArtifacts.some((artifact) => skippedArtifacts?.has(artifact.id))) return [];
   const warnings = (await findUnreadDeltaFiles(path.join(changeDir, 'specs'))).map(
     (file) =>
-      `specs/${file.path} is not a capability's spec.md, so \`openspec validate ${changeName}\` rejects it and archive never merges it. ` +
+      `specs/${file.path} is not a capability's spec.md, so \`${workflowExecutable()} validate ${changeName}\` rejects it and archive never merges it. ` +
       `Move its requirements into specs/${file.expected}.`
   );
   const hasDeltas = specArtifacts.some(
@@ -527,8 +544,8 @@ async function collectApplyWarnings(input: {
   const specTarget = specArtifacts.length === 1 ? specArtifacts[0].id : '<artifact-id>';
   return [
     ...warnings,
-    `This change has no delta specs and does not declare \`skip_specs: true\`, so \`openspec validate ${changeName}\` fails on it. ` +
-      `Write the delta specs before implementing (\`openspec instructions ${specTarget} --change ${changeName}\`), ` +
+    `This change has no delta specs and does not declare \`skip_specs: true\`, so \`${workflowExecutable()} validate ${changeName}\` fails on it. ` +
+      `Write the delta specs before implementing (\`${workflowExecutable()} instructions ${specTarget} --change ${changeName}\`), ` +
       `or add \`skip_specs: true\` to ${metadataPath} if this change really changes no specified behavior.`,
   ];
 }
@@ -569,7 +586,10 @@ export async function generateApplyInstructions(
   // Fallback: if no apply block, require all artifacts
   const requiredArtifactIds = applyConfig?.requires ?? schema.artifacts.map((a) => a.id);
   const tracksFile = applyConfig?.tracks ?? null;
-  const schemaInstruction = applyConfig?.instruction ?? null;
+  const schemaInstruction = applyConfig?.instruction;
+  const applyInstruction = schemaInstruction && usesBundledSchema(context.schemaDir)
+    ? aimSpecReferences(schemaInstruction)
+    : schemaInstruction;
   const operationInputs = loadOperationInputs(
     combineSettings(context.preset, options.projectConfig ?? null),
     'apply'
@@ -686,10 +706,10 @@ export async function generateApplyInstructions(
   } else if (!tracksFile) {
     // No tracking file configured in schema - ready to apply
     state = 'ready';
-    instruction = schemaInstruction?.trim() ?? 'All required artifacts complete. Proceed with implementation.';
+    instruction = applyInstruction?.trim() ?? 'All required artifacts complete. Proceed with implementation.';
   } else {
     state = 'ready';
-    instruction = schemaInstruction?.trim() ?? 'Read context files, work through pending tasks, mark complete as you go.\nPause if you hit blockers or need clarification.';
+    instruction = applyInstruction?.trim() ?? 'Read context files, work through pending tasks, mark complete as you go.\nPause if you hit blockers or need clarification.';
   }
 
   if (unavailableTrackingFiles.length > 0) {
@@ -750,7 +770,7 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
       options.change,
       projectRoot,
       root.changesDir,
-      { newChangeHint: withStoreFlag(root, 'openspec new change <name>') }
+      { newChangeHint: withStoreFlag(root, `${workflowExecutable()} new change <name>`) }
     );
 
     // Validate schema if explicitly provided
@@ -906,7 +926,7 @@ export async function archiveInstructionsCommand(
       options.change,
       root.path,
       root.changesDir,
-      { newChangeHint: withStoreFlag(root, 'openspec new change <name>') }
+      { newChangeHint: withStoreFlag(root, `${workflowExecutable()} new change <name>`) }
     );
     const preset = loadChangePreset(path.join(root.changesDir, changeName), root.path);
     const projectConfig = readProjectConfig(root.path);

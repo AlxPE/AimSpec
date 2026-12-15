@@ -1,4 +1,4 @@
-import { aimSpecJson, aimSpecReferences } from '../../aimspec/references.js';
+import { workflowExecutable } from '../../aimspec/references.js';
 /**
  * Shared Types and Utilities for Artifact Workflow Commands
  *
@@ -106,11 +106,12 @@ export { DEFAULT_SCHEMA } from './default-schema.js';
 // -----------------------------------------------------------------------------
 
 export function printText(text = ''): void {
-  console.log(aimSpecReferences(text));
+  console.log(text);
 }
 
 export function printJson(payload: unknown): void {
-  console.log(JSON.stringify(aimSpecJson(payload), null, 2));
+  // Workflow output can contain project-authored text and paths. Serialize them verbatim.
+  console.log(JSON.stringify(payload, null, 2));
 }
 
 export function statusFromError(error: unknown): ChangeCommandStatus {
@@ -228,7 +229,7 @@ export async function validateChangeExists(
 ): Promise<string> {
   // Hints must stay pasteable: callers with a selected store pass a
   // store-carrying hint so following it lands in the same root.
-  const newChangeHint = hints.newChangeHint ?? 'openspec new change <name>';
+  const newChangeHint = hints.newChangeHint ?? `${workflowExecutable()} new change <name>`;
 
   if (!changeName) {
     const available = await getAvailableChanges(projectRoot, changesDir);

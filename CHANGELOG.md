@@ -1,6 +1,12 @@
 # AimSpec changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-15
+
+- Enable strict archive for new bindings. Preserve existing settings, native artifacts and standard mode.
+- Verify renamed requirement bodies, support explicitly selected live store inputs, deduplicate policy paths and locate stale files.
+- Batch specialist queries and document manual PRD edits and proportional refactor verification.
+
+- Preserve project-authored task text, context, and workflow instructions in CLI output while keeping AimSpec commands in generated guidance.
 
 - Enforce native delta synchronization before AimSpec archive, including skip-specs/no-validate paths; add read-only sync diagnostics and route generated archive workflows through the guarded CLI.
 

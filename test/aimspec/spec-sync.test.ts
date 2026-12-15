@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkSpecSync, assertSpecSync, SpecSyncError } from '../../src/aimspec/spec-sync.js';
+import { captureRenameBodies, checkSpecSync, assertSpecSync, SpecSyncError } from '../../src/aimspec/spec-sync.js';
 import { buildUpdatedSpec, findSpecUpdates } from '../../src/core/specs-apply.js';
 
 const roots: string[] = [];
@@ -35,10 +35,11 @@ describe('read-only native spec synchronization', () => {
     const delta = '## RENAMED Requirements\n- FROM: `### Requirement: Old`\n- TO: `### Requirement: New`\n\n## REMOVED Requirements\n- `### Requirement: Gone`\n\n## MODIFIED Requirements\n' + block('Changed', 'new behavior') + '\n## ADDED Requirements\n' + block('Added');
     const f = fixture(delta, main(block('Old'), block('Gone'), block('Changed', 'old behavior')));
     const [update] = await findSpecUpdates(f.change, path.join(f.root, 'openspec/specs'));
+    const beforeRename = await captureRenameBodies(f.root, 'demo-change');
     const built = await buildUpdatedSpec(update, 'demo-change', { silent: true });
     expect(built.counts).toEqual({ added: 1, modified: 1, removed: 1, renamed: 1 });
     fs.writeFileSync(f.target, built.rebuilt);
-    expect((await checkSpecSync(f.root, 'demo-change')).status).toBe('synchronized');
+    expect((await checkSpecSync(f.root, 'demo-change', beforeRename)).status).toBe('synchronized');
   });
   it('detects partial MODIFIED delivery and missing ADDED main specs', async () => {
     const f = fixture('## MODIFIED Requirements\n' + block('First', 'new') + '\n' + block('Second', 'new'), main(block('First', 'new'), block('Second', 'old')));
@@ -117,8 +118,9 @@ describe('read-only native spec synchronization', () => {
     const delta = `## RENAMED Requirements\n- FROM: \`### Requirement: ${a}\`\n- TO: \`### Requirement: ${b}\`\n- FROM: \`### Requirement: ${c}\`\n- TO: \`### Requirement: ${d}\`\n`;
     const f = fixture(delta, main(block('A')));
     const [update] = await findSpecUpdates(f.change, path.join(f.root, 'openspec/specs'));
+    const beforeRename = await captureRenameBodies(f.root, 'demo-change');
     const built = await buildUpdatedSpec(update, 'demo-change', { silent: true }); fs.writeFileSync(f.target, built.rebuilt);
-    expect((await checkSpecSync(f.root, 'demo-change')).status).toBe('synchronized');
+    expect((await checkSpecSync(f.root, 'demo-change', beforeRename)).status).toBe('synchronized');
   });
   it('accepts authorized native rename then removal retirement', async () => {
     const f = fixture('## RENAMED Requirements\n- FROM: `### Requirement: A`\n- TO: `### Requirement: B`\n\n## REMOVED Requirements\n- `### Requirement: B`\n');

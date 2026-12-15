@@ -7,6 +7,7 @@ export type Stage = typeof STAGES[number];
 export interface RoleBinding { skill: string | null; required?: boolean; enabled?: boolean; stages?: string[]; topics?: string[]; instructions?: string }
 export interface AimSpecConfig {
   version: 1;
+  strictArchive?: boolean;
   prd: { documents: string[]; policy: string };
   specialists: { enabled: boolean; roles: Record<string, RoleBinding>; independentReviewRisks?: string[] };
 }
@@ -26,6 +27,9 @@ export function readAimSpecConfig(root: string): AimSpecConfig {
   let config: AimSpecConfig;
   try { config = JSON.parse(fs.readFileSync(localFile(root, BINDING), 'utf8')); }
   catch (error) { throw new Error(`Read ${BINDING} after aimspec init: ${(error as Error).message}`); }
+  if (config.strictArchive !== undefined && typeof config.strictArchive !== 'boolean') {
+    throw new Error('Set strictArchive to true or false in openspec/aimspec.json.');
+  }
   if (config.version !== 1 || !config.prd || !Array.isArray(config.prd.documents) ||
       config.prd.documents.some(x => typeof x !== 'string' || !x) || new Set(config.prd.documents).size !== config.prd.documents.length ||
       typeof config.prd.policy !== 'string' || !config.specialists || typeof config.specialists.enabled !== 'boolean' ||

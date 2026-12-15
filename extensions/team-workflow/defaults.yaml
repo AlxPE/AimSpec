@@ -1,6 +1,8 @@
 context: |
   AimSpec team workflow: read openspec/aimspec.json and openspec/extensions/aimspec/specialists/routing-policy.md.
   For explore/propose/specs/design/apply/verify/reconcile/archive, select relevant expertise with aimspec specialists --stage <stage> --risk <low|medium|high> --json. Read selected role contracts and any configured local skills. Do not claim a skill or independent review was used unless it actually was.
+  Batch stages sharing a store, topic and risk with aimspec specialists --stage explore,propose,specs,design,apply,verify,reconcile,archive --json. Reuse the routing and contracts until those inputs or bindings change. Reuse current status and instructions until a relevant write or transition.
+  For a small behavior-preserving refactor, use native skip_specs: true in .openspec.yaml, concise proposal and design, a focused task checklist and one regression observation. Keep product changes on the full specification path.
   PRD reconciliation updates product-level summaries or records specific no-impact. Ask the owner about ambiguous affected requirements and wait before finalizing them or closing the change. Preserve labeled, unrelated open decisions.
 lifecycle:
   actions:
@@ -9,7 +11,7 @@ lifecycle:
       description: Use the smallest relevant set of configured roles for this work and risk.
       instructions: |
         Read openspec/extensions/aimspec/specialists/routing-policy.md and openspec/aimspec.json.
-        Run aimspec specialists --stage propose before planning, or --stage apply before implementation, with the assessed risk, a short topic and --json. Keep any selected --store flag.
+        Use current stage routing or run aimspec specialists --stage propose,apply with the assessed risk, a short topic and --json. Keep any selected --store flag.
         Read the selected built-in role contracts and configured skill paths. Missing required bindings block the affected work; ask the owner rather than installing a skill or guessing. Role selection does not spawn agents or prove independent review.
     aimspec-reconcile-prd:
       title: Verify the change and reconcile the product PRD
@@ -22,8 +24,10 @@ lifecycle:
         Update affected PRD summaries at product level or record specific no-impact; retain deeper behavior in OpenSpec. Keep functional IDs, platform scope and proposed/approved/implemented/verified/released distinctions. There is no fixed page cap.
         Ask the owner when affected PRD/feature intent is ambiguous or conflicting, using an interactive questionnaire when available with a recommended answer and useful alternatives. Wait for the answer before finalizing affected meaning or closing the change. Code presence, assumed defaults, elapsed time and a no-impact label are not answers. Independent work may continue.
         Quickly review the whole PRD for coverage, contradictions, terminology, roles/platforms, design/rules alignment and honest status. Record passed, fixed or blocked in the existing change review; do not create parallel requirements or decision registers.
-        Author prd-review.json in the selected active change with outcome, rationale, sections, inputs, consistency and clarification. Mark final tasks complete, then run aimspec review record <change> and aimspec review check <change>, preserving any --store flag. Blocked consistency or clarification cannot be recorded as closure-ready. Do not recapture stale hashes without reassessing semantics.
-        These are agent instructions and named-input freshness checks, not autonomous PRD generation, proof of tests or universal archive enforcement. AimSpec CLI separately enforces declared spec synchronization; generated archive integrations use it. Manual filesystem moves and the upstream executable remain outside that guard.
+        Record actual verification in the assessment before running any review command. See the strictArchive example in the policy.
+        Author one prd-review.json in the selected active change with outcome, rationale, sections, inputs, consistency and clarification. Mark final tasks complete, then run aimspec review record <change> and aimspec review check <change>, preserving any --store flag. Blocked consistency or clarification cannot be recorded as closure-ready. Do not recapture stale hashes without reassessing semantics.
+        In strictArchive mode (default on new bindings), include verification with check, result "passed" and evidence in prd-review.json. Only report checks actually executed. Keep blocked work active. Record before syncing renames. With a separate store, repeat any explicit --project-input files from the same code directory through record, check, sync check and archive.
+        AimSpec checks spec delivery in both modes and completed tasks and current review evidence in strict mode. The CLI does not run tests or certify their truth. Manual moves and upstream commands remain outside this guard.
   triggers:
     - on: change.create.before
       action: aimspec-specialists

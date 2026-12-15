@@ -1,5 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { reviewHelper } from './review.js';
 import { findMainSpecStructureIssues } from '../core/parsers/spec-structure.js';
 import { folderStyleNameProblem } from '../core/id.js';
 import { buildUpdatedSpec, findSpecUpdates } from '../core/specs-apply.js';
@@ -74,8 +76,62 @@ function terminalOperationsDelivered(plan: DeltaPlan, content: string | undefine
   });
 }
 
+export interface RenameBody {
+  capability: string;
+  from: string;
+  to: string;
+  sha256: string;
+}
+
+// Track the original source through chains. Explicit modifications supply
+// their own complete expected blocks, and retired blocks have no destination.
+function survivingRenames(plan: DeltaPlan) {
+  const origins = new Map<string, string>();
+  for (const rename of plan.renamed) {
+    const from = normalizeRequirementName(rename.from);
+    const to = normalizeRequirementName(rename.to);
+    const origin = origins.get(from) ?? from;
+    origins.delete(from);
+    origins.set(to, origin);
+  }
+  for (const removed of plan.removed) origins.delete(normalizeRequirementName(removed));
+  for (const block of plan.modified) origins.delete(normalizeRequirementName(block.name));
+  return origins;
+}
+
+function bodyHashes(content: string) {
+  return new Map(extractRequirementsSection(content).bodyBlocks.map(block => {
+    const body = block.raw.replace(/\r\n?/g, '\n').trim().split('\n').slice(1).join('\n').trim();
+    return [normalizeRequirementName(block.name), createHash('sha256').update(body).digest('hex')];
+  }));
+}
+
+export async function captureRenameBodies(root: string, change: string): Promise<RenameBody[]> {
+  if (folderStyleNameProblem(change, 'Change name') || change === 'archive') throw new Error('Select an active change.');
+  root = await fs.realpath(root);
+  const dir = path.join(root, 'openspec/changes', change);
+  const specs = path.join(root, 'openspec/specs');
+  FileSystemUtils.assertPathWithin(root, dir);
+  FileSystemUtils.assertPathWithin(root, specs);
+  await assertSourceTree(root, path.join(dir, 'specs'));
+  const bodies: RenameBody[] = [];
+  for (const update of await findSpecUpdates(dir, specs)) {
+    if (!update.exists) continue;
+    FileSystemUtils.assertPathWithin(root, update.source);
+    FileSystemUtils.assertPathWithin(root, update.target);
+    const plan = parseDeltaSpec(await fs.readFile(update.source, 'utf8'));
+    if (!plan.renamed.length) continue;
+    const hashes = bodyHashes(await fs.readFile(update.target, 'utf8'));
+    for (const [to, from] of survivingRenames(plan)) {
+      const sha256 = hashes.get(from);
+      if (sha256) bodies.push({ capability: update.id, from, to, sha256 });
+    }
+  }
+  return bodies;
+}
+
 /** Read-only native-semantic comparison, scoped to an explicitly resolved root. */
-export async function checkSpecSync(root: string, change: string): Promise<SpecSyncResult> {
+export async function checkSpecSync(root: string, change: string, captured: RenameBody[] = [], projectInputs: string[] = []): Promise<SpecSyncResult> {
   const result: SpecSyncResult = { change, status: 'synchronized', capabilities: [], issues: [] };
   const fix = 'Repair the declared native deltas and synchronize the selected root\'s main specs, then rerun aimspec sync check before archiving.';
   const issue = (code: string, message: string, capability?: string): void => {
@@ -135,6 +191,26 @@ export async function checkSpecSync(root: string, change: string): Promise<SpecS
           // Rename+remove can retire the capability. Native replay rejects a
           // missing RENAMED source even after its declared final removal.
           if (!update.exists || !terminalOperationsDelivered(plan, content)) continue;
+          const surviving = survivingRenames(plan);
+          if (surviving.size) {
+            const validation = await validator.validateSpecContent(update.id, content!);
+            if (!validation.valid) throw new Error('The renamed spec is invalid. Restore its requirements and scenarios.');
+            const hashes = bodyHashes(content!);
+            for (const [to, from] of surviving) {
+              const matches = (entry: RenameBody) => entry.capability === update.id && entry.from === from && entry.to === to;
+              let proof = captured.find(matches);
+              if (!proof) {
+                try {
+                  proof = (await reviewHelper()).checkReview(root, change, projectInputs).renameBodies?.find(matches);
+                } catch (error) {
+                  throw new Error(`Cannot verify rename "${from}" to "${to}". Record review before syncing or supply a reviewed MODIFIED destination. ${(error as Error).message}`);
+                }
+              }
+              if (!proof || hashes.get(to) !== proof.sha256) {
+                throw new Error(`Unverified body for "${to}". Restore "${from}" from before sync and record review, or explicitly declare the new body and scenarios in MODIFIED.`);
+              }
+            }
+          }
           // Native retirement checks below still apply to an existing file.
           if (!marker.declared || extractRequirementsSection(content!).bodyBlocks.length > 0) continue;
         }
@@ -170,8 +246,8 @@ export async function checkSpecSync(root: string, change: string): Promise<SpecS
   return result;
 }
 
-export async function assertSpecSync(root: string, change: string): Promise<SpecSyncResult> {
-  const result = await checkSpecSync(root, change);
+export async function assertSpecSync(root: string, change: string, captured: RenameBody[] = [], projectInputs: string[] = []): Promise<SpecSyncResult> {
+  const result = await checkSpecSync(root, change, captured, projectInputs);
   if (result.status !== 'synchronized') throw new SpecSyncError(result);
   return result;
 }

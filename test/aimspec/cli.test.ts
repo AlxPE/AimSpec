@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { parse, stringify } from 'yaml';
 
 const cli=path.resolve('bin/aimspec.js');
 const roots:string[]=[];
@@ -11,6 +12,10 @@ function fixture(){const root=fs.mkdtempSync(path.join(os.tmpdir(),'aimspec-cli-
 function run(root:string,args:string[],ok=true){
  const r=spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8',timeout:30000,env:{...process.env,NO_COLOR:'1',DO_NOT_TRACK:'1',OPENSPEC_TELEMETRY:'0',XDG_CONFIG_HOME:path.join(root,'.state/config'),XDG_DATA_HOME:path.join(root,'.state/data')}});
  if(ok)expect(r.status,r.stderr||r.error?.message).toBe(0);else expect(r.status).not.toBe(0);return r;
+}
+function standardMode(root:string){
+ const file=path.join(root,'openspec/aimspec.json');
+ fs.writeFileSync(file,JSON.stringify({...JSON.parse(fs.readFileSync(file,'utf8')),strictArchive:false}));
 }
 afterEach(()=>{for(const root of roots.splice(0))fs.rmSync(root,{recursive:true,force:true});});
 describe('real AimSpec executable',()=>{
@@ -26,7 +31,7 @@ describe('real AimSpec executable',()=>{
   const archive=JSON.parse(run(root,['instructions','archive','--change','sample-change','--json']).stdout);
   const hook=archive.lifecycle.before.find((a:any)=>a.id==='aimspec-reconcile-prd');expect(hook.instructions).toContain('Wait for the answer');expect(hook.instructions).toContain('aimspec review check');
   const apply=JSON.parse(run(root,['instructions','apply','--change','sample-change','--json']).stdout);expect(apply.lifecycle.completed.some((a:any)=>a.id==='aimspec-reconcile-prd')).toBe(true);
-  fs.writeFileSync(path.join(root,'openspec/changes/sample-change/prd-review.json'),JSON.stringify({outcome:'no-impact',rationale:'The existing FR-1 summary covers the completed internal change.',sections:['FR-1'],inputs:[],consistency:'passed',clarification:{status:'not-needed',summary:'No affected product decision is ambiguous.'}}));
+  fs.writeFileSync(path.join(root,'openspec/changes/sample-change/prd-review.json'),JSON.stringify({verification:{check:'Run fixture checks',result:'passed',evidence:'Expected output matched'},outcome:'no-impact',rationale:'The existing FR-1 summary covers the completed internal change.',sections:['FR-1'],inputs:[],consistency:'passed',clarification:{status:'not-needed',summary:'No affected product decision is ambiguous.'}}));
   fs.mkdirSync(path.join(root,'nested'));
   run(path.join(root,'nested'),['review','record','sample-change']);run(path.join(root,'nested'),['review','check','sample-change']);
   const bindingBefore=fs.readFileSync(path.join(root,'openspec/aimspec.json'),'utf8');
@@ -50,6 +55,48 @@ describe('real AimSpec executable',()=>{
   const proposal=run(root,['instructions','proposal','--change','command-check']).stdout;
   expect(proposal).toContain('aimspec list');expect(proposal).toContain('openspec/');
   const skill=fs.readFileSync(path.join(root,'.agents/skills/openspec-propose/SKILL.md'),'utf8');expect(skill).toContain('name: openspec-propose');
+ });
+ it('preserves project-authored OpenSpec commands in tasks, config and custom schemas', () => {
+  const root = fixture();
+  run(root, ['init', '--tools', 'codex', '--scope', 'project']);
+  run(root, ['new', 'change', 'authored-text']);
+  const change = path.join(root, 'openspec', 'changes', 'authored-text');
+  const task = '1.1 Show openspec validate verbatim';
+  const literal = 'Keep openspec validate in the example.';
+  fs.writeFileSync(path.join(change, 'tasks.md'), `- [ ] ${task}\n`);
+  const configPath = path.join(root, 'openspec', 'config.yaml');
+  const config = parse(fs.readFileSync(configPath, 'utf8'));
+  config.context = literal;
+  config.rules = { proposal: [literal] };
+  config.lifecycle.actions['aimspec-specialists'].instructions = literal;
+  fs.writeFileSync(configPath, stringify(config));
+
+  const applyArgs = ['instructions', 'apply', '--change', 'authored-text'];
+  const proposalArgs = ['instructions', 'proposal', '--change', 'authored-text'];
+  const apply = JSON.parse(run(root, [...applyArgs, '--json']).stdout);
+  expect(apply.tasks[0].description).toBe(task);
+  expect(apply.context).toBe(literal);
+  expect(apply.lifecycle.before[0].instructions).toBe(literal);
+  expect(apply.warnings).toEqual(expect.arrayContaining([expect.stringContaining('aimspec validate')]));
+  expect(run(root, applyArgs).stdout).toContain(task);
+
+  const proposal = JSON.parse(run(root, [...proposalArgs, '--json']).stdout);
+  expect(proposal.rules).toEqual([literal]);
+  expect(proposal.instruction).toContain('aimspec list');
+
+  const bundledSchema = path.resolve('schemas', 'spec-driven');
+  const projectSchema = path.join(root, 'openspec', 'schemas', 'spec-driven');
+  fs.cpSync(bundledSchema, projectSchema, { recursive: true });
+  const schemaPath = path.join(projectSchema, 'schema.yaml');
+  const schema = parse(fs.readFileSync(schemaPath, 'utf8'));
+  schema.apply.instruction = literal;
+  schema.artifacts.find((artifact: { id: string }) => artifact.id === 'proposal').instruction = literal;
+  fs.writeFileSync(schemaPath, stringify(schema));
+  fs.writeFileSync(path.join(projectSchema, 'templates', 'proposal.md'), literal);
+  expect(JSON.parse(run(root, [...applyArgs, '--json']).stdout).instruction).toBe(literal);
+  const custom = JSON.parse(run(root, [...proposalArgs, '--json']).stdout);
+  expect(custom.instruction).toBe(literal);
+  expect(custom.template.trim()).toBe(literal);
  });
  it('retains the original executable hints outside AimSpec mode',()=>{
   const root=fixture();const result=spawnSync(process.execPath,[path.resolve('bin/openspec.js'),'new','change','upstream-check'],{cwd:root,encoding:'utf8',timeout:30000,env:{...process.env,AIMSPEC_MODE:'0',DO_NOT_TRACK:'1',OPENSPEC_TELEMETRY:'0',XDG_CONFIG_HOME:path.join(root,'.state/config'),XDG_DATA_HOME:path.join(root,'.state/data')}});
@@ -76,7 +123,7 @@ describe('real AimSpec executable',()=>{
  it('keeps missing-review rejection distinct from deliberately raw archive behavior',()=>{
   const root=fixture();run(root,['init','--tools','codex','--scope','project']);
   fs.mkdirSync(path.join(root,'docs'));fs.writeFileSync(path.join(root,'docs/PRD.md'),'# Product\nFR-1: A local demonstration.');run(root,['configure','--prd','docs/PRD.md']);
-  run(root,['new','change','raw-boundary']);
+  standardMode(root);run(root,['new','change','raw-boundary']);
   const change=path.join(root,'openspec/changes/raw-boundary');
   fs.writeFileSync(path.join(change,'.openspec.yaml'),'schema: spec-driven\ncreated: 2026-12-14\nskip_specs: true\n');
   fs.writeFileSync(path.join(change,'proposal.md'),'# Proposal\n\n## Why\nExercise the low-level boundary.\n\n## What Changes\nA documentation-only control.\n\n## Impact\nSynthetic fixture only.\n');
@@ -91,6 +138,7 @@ describe('real AimSpec executable',()=>{
   const template=fs.readFileSync(path.resolve('schemas/spec-driven/templates/spec.md'));
   expect(crypto.createHash('sha256').update(template).digest('hex')).toBe('1cccfb573f031c6352bed2a879b7035ff710bc909112fc23d10bdcfcdd8d4318');
   const root=fixture();run(root,['init','--tools','codex','--scope','project']);
+  standardMode(root);
   const first='### Requirement: Saved entries\nThe system SHALL display saved entries.\n\n#### Scenario: Display existing entries\n- **WHEN** an entry was saved\n- **THEN** its title is visible\n';
   const second='### Requirement: Remove entries\nThe system SHALL remove a selected entry.\n\n#### Scenario: Remove one entry\n- **WHEN** the user removes an entry\n- **THEN** that entry is absent and other entries remain\n';
   for(const [name,body] of [['save-entries',first],['remove-entries',second]]){
@@ -105,7 +153,7 @@ describe('real AimSpec executable',()=>{
   }
  });
  it('blocks skipped synchronization even with no-validate and preserves active files and receipt',()=>{
-  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','missed-sync']);
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);standardMode(root);run(root,['new','change','missed-sync']);
   const change=path.join(root,'openspec/changes/missed-sync');
   const requirement='### Requirement: New behavior\nThe system SHALL expose new behavior.\n\n#### Scenario: Expose behavior\n- **WHEN** requested\n- **THEN** it is visible\n';
   fs.mkdirSync(path.join(change,'specs/demo'),{recursive:true});fs.writeFileSync(path.join(change,'specs/demo/spec.md'),'## ADDED Requirements\n'+requirement);
@@ -124,7 +172,7 @@ describe('real AimSpec executable',()=>{
   expect(fs.readFileSync(path.join(root,'openspec/specs/demo/spec.md'),'utf8')).toContain(requirement.trim());
  });
  it('rejects self-renames in read-only check and guarded archive without movement',()=>{
-  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','self-rename']);
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);standardMode(root);run(root,['new','change','self-rename']);
   const change=path.join(root,'openspec/changes/self-rename');const main=path.join(root,'openspec/specs/demo/spec.md');const source=path.join(change,'specs/demo/spec.md');
   fs.mkdirSync(path.dirname(main),{recursive:true});fs.writeFileSync(main,'# Demo\n\n## Purpose\nA synthetic capability for native self-rename rejection.\n\n## Requirements\n\n### Requirement: A\nThe system SHALL show this behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is visible\n');
   fs.mkdirSync(path.dirname(source),{recursive:true});fs.writeFileSync(source,'## RENAMED Requirements\n- FROM: `### Requirement: A`\n- TO: `### Requirement: A`\n');fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic fixture.\n');
@@ -135,7 +183,7 @@ describe('real AimSpec executable',()=>{
   expect(fs.existsSync(path.join(root,'openspec/changes/archive'))&&fs.readdirSync(path.join(root,'openspec/changes/archive')).some(name=>name.endsWith('-self-rename'))).toBe(false);
  });
  it.each(['chain','cycle','retirement'])('archives native automatic rename combinations: %s',kind=>{
-  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','rename-combination']);
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);standardMode(root);run(root,['new','change','rename-combination']);
   const change=path.join(root,'openspec/changes/rename-combination');const main=path.join(root,'openspec/specs/demo/spec.md');
   fs.mkdirSync(path.dirname(main),{recursive:true});fs.writeFileSync(main,'# Demo\n\n## Purpose\nA synthetic capability for native combined operation archive checks.\n\n## Requirements\n\n### Requirement: A\nThe system SHALL expose this behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is available\n');
   let delta='## RENAMED Requirements\n- FROM: `### Requirement: A`\n- TO: `### Requirement: B`\n';
@@ -147,7 +195,7 @@ describe('real AimSpec executable',()=>{
   if(kind==='retirement')expect(fs.existsSync(main)).toBe(false);else expect(fs.readFileSync(main,'utf8')).toContain('### Requirement: '+(kind==='chain'?'C':'A'));
  });
  it('rolls native automatic writes back when no-validate leaves a declared retirement incomplete',()=>{
-  const root=fixture();run(root,['init','--tools','codex','--scope','project']);run(root,['new','change','incomplete-retirement']);
+  const root=fixture();run(root,['init','--tools','codex','--scope','project']);standardMode(root);run(root,['new','change','incomplete-retirement']);
   const change=path.join(root,'openspec/changes/incomplete-retirement');const main=path.join(root,'openspec/specs/demo/spec.md');
   fs.mkdirSync(path.dirname(main),{recursive:true});const previous='# Demo\n\n## Purpose\nA synthetic capability for native rollback validation.\n\n## Requirements\n\n### Requirement: Gone\nThe system SHALL show behavior.\n\n#### Scenario: Available\n- **WHEN** requested\n- **THEN** it is visible\n';fs.writeFileSync(main,previous);
   fs.writeFileSync(path.join(change,'.openspec.yaml'),'schema: spec-driven\nretire_capabilities: true\n');fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic fixture.\n');
@@ -183,7 +231,7 @@ describe('real AimSpec executable',()=>{
   run(root,['new','change','store-change','--store','team-planning']);
   const change=path.join(store,'openspec/changes/store-change');
   fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Implement and verify.\n');
-  fs.writeFileSync(path.join(change,'prd-review.json'),JSON.stringify({outcome:'no-impact',rationale:'The selected store PRD already covers the internal change.',sections:['FR-1'],inputs:[],consistency:'passed',clarification:{status:'not-needed',summary:'No affected product ambiguity remains.'}}));
+  fs.writeFileSync(path.join(change,'prd-review.json'),JSON.stringify({verification:{check:'Run fixture checks',result:'passed',evidence:'Expected output matched'},outcome:'no-impact',rationale:'The selected store PRD already covers the internal change.',sections:['FR-1'],inputs:[],consistency:'passed',clarification:{status:'not-needed',summary:'No affected product ambiguity remains.'}}));
   run(root,['review','record','store-change','--store','team-planning']);
   run(root,['review','check','store-change','--store','team-planning']);
   expect(fs.existsSync(path.join(root,'openspec/aimspec.json'))).toBe(false);

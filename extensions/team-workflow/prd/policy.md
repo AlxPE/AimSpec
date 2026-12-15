@@ -2,6 +2,12 @@
 
 Keep one readable product summary aligned with final authorized changes. Keep detailed scenarios, technical design, tasks and evidence in their existing OpenSpec documents. A PRD can be brief or extensive; there is no page cap.
 
+## Archive policy
+
+New AimSpec bindings enable `strictArchive`. Existing bindings without the key and explicit `false` use standard mode. Strict closure needs at least one tracked task, all tasks complete and a current review. Include a `verification` object in the existing assessment with `check` (executed command or observation), `result` ("passed") and `evidence` (observed result or reference to the supporting output). Bind relevant files. Never claim success for skipped material checks. One focused regression observation suffices for a small internal refactor. Use native `skip_specs: true` only when behavior is unchanged.
+
+Record review before syncing a rename to capture the original text and scenarios. For a separate store keep store-relative `inputs` and repeat `--store <id> --project-input src/app.js tests/app.js` with the actual caller-relative files on review record/check, sync check and archive. AimSpec hashes only explicitly named project files and never copies their contents into the store.
+
 ## Lightweight closure verification
 
 Before PRD recording or ordinary archive, select the review perspective with `aimspec specialists --stage verify --risk <risk>`. In existing native tasks or existing verification evidence, briefly link acceptance/scenario IDs to the executed command or observed check, result and material gap. A tiny change may need one concise line; do not create a parallel backlog or compulsory report.
@@ -30,6 +36,7 @@ Example assessment (the agent writes this; the checker never invents it):
   "rationale": "The refactor preserves the checkout behavior already summarized by FR-12.",
   "sections": ["Functions: FR-12"],
   "inputs": ["src/checkout.ts", "test/checkout.test.ts"],
+  "verification": {"check": "npm test -- checkout", "result": "passed", "evidence": "FR-12 totals and empty cart passed"},
   "consistency": "passed",
   "clarification": {"status": "not-needed", "summary": "No affected product decision is ambiguous."}
 }
@@ -39,4 +46,4 @@ The checker verifies structure and named content identity. It cannot prove compl
 
 ## Final guarded archive
 
-After intelligent native sync, run `aimspec sync check <change> --json` with the selected `--store`. Stop on failure. Complete through `aimspec archive <change> --yes --skip-specs --json`, not a raw filesystem move; normal archive without skip-specs may apply native deltas first. The CLI always verifies declared operations before movement. No-validate and yes do not waive this. Inspect each dependent result and fail fast; a later passing command cannot erase an earlier sync error. This adds no product document or review schema and does not certify tests or semantic approval.
+After intelligent native sync, run `aimspec sync check <change> --json` with the selected `--store`. Stop on failure. Complete through `aimspec archive <change> --yes --skip-specs --json`, not a raw filesystem move; normal archive without skip-specs may apply native deltas first. The CLI always verifies declared operations before movement. No-validate and yes do not waive this. Inspect each dependent result and fail fast; a later passing command cannot erase an earlier sync error. No extra product document is needed. Strict mode checks recorded evidence and cannot certify actual test execution or semantic approval.

@@ -46,6 +46,9 @@ describe('AimSpec project extension installer', () => {
     expect(config.context).toContain('AIMSPEC:CONTEXT:START');
     expect(config.lifecycle.actions['aimspec-reconcile-prd']).toBeDefined();
     expect(config.lifecycle.actions['aimspec-specialists']).toBeDefined();
+    expect(binding.strictArchive).toBe(true);
+    expect(config.context).toContain('skip_specs: true');
+    expect(config.context).toContain('specialists --stage explore,propose');
     expect(binding.prd.documents).toEqual([]);
     expect(binding.specialists.roles.product.skill).toBeNull();
     expect(result.changed).toContain(policyPath);

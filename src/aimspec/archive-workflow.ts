@@ -18,6 +18,7 @@ export function aimSpecArchiveInstructions(text: string, workflow: string): stri
   const kind = ARCHIVE_WORKFLOWS.get(workflow);
   if (!kind) return text;
   const safety = `**AimSpec archive safety**
+Check strictArchive in openspec/aimspec.json. Strict closure requires completed tasks and current PRD review including passing verification. Record review before merging renames. Preserve any --project-input selection alongside --store on review, sync check and archive. Stop on a failed review.
 Declared native deltas must be reflected in accepted specs before completion. Skipping a merge or excluding an unapplied delta does not waive this requirement. Keep an unsynchronized change active and resolve its authorized scope; do not mark it archived. Sync and archive each change before applying the next overlapping change.
 Run dependent steps separately or fail fast, inspect each exit/result, and stop after any failed sync. File names and structural/PRD identity checks are not evidence that a merge succeeded.
 

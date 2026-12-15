@@ -1,7 +1,8 @@
 name: AimSpec CI
 on:
   push:
-    branches: [codex/aimspec]
+    branches: [codex/aimspec, main]
+    tags: ['aimspec-v*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -14,15 +15,29 @@ jobs:
         node: ['22.20.0', '24']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node scripts/aimspec-version.mjs
       - run: node build.js
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec eslint src/
       - run: pnpm test
       - run: pnpm audit:package
       - run: npm pack --ignore-scripts
+  windows-paths:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node build.js
+      - run: pnpm exec vitest run test/aimspec

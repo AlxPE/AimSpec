@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { projectFiles, reviewHelper } from './review.js';
 import { program } from '../cli/index.js';
 import { resolveOpenSpecRoot } from '../core/root-selection.js';
 import { configurePrds } from './configuration.js';
 import { installAimSpec } from './install.js';
 import { selectSpecialists } from './specialists.js';
-import { checkSpecSync } from './spec-sync.js';
+import { captureRenameBodies, checkSpecSync } from './spec-sync.js';
 
 async function selectedRoot(store?: string) {
   const root = await resolveOpenSpecRoot({ startPath: process.cwd(), store });
@@ -55,12 +55,30 @@ export async function runAimSpec(argv = process.argv) {
       const config = configurePrds(root, options.prd);
       console.log(`PRD binding updated: ${config.prd.documents.join(', ')}`);
     });
+  const inputFlag = '--project-input <files...>';
+  const inputHelp = 'Live files relative to this directory with --store. Repeat the selection at review and archive.';
+  program.commands.find(c => c.name() === 'archive')?.option(inputFlag, inputHelp);
   program.command('specialists').description('Select configured perspectives; runs no agents or external skills')
-    .requiredOption('--stage <stage>', 'explore, propose, specs, design, apply, verify, reconcile, archive')
+    .requiredOption('--stage <stage>', 'Stage or comma-separated stages: explore, propose, specs, design, apply, verify, reconcile, archive')
     .option('--risk <risk>', 'low, medium, high', 'medium').option('--topic <topic>', 'Short topic for conditional roles', '')
     .option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
     .action(async (options: {stage:string;risk:string;topic:string;store?:string;json?:boolean}) => {
-      const result = selectSpecialists(await selectedRoot(options.store), options.stage, options.risk, options.topic);
+      const root = await selectedRoot(options.store);
+      const stages = [...new Set(options.stage.split(',').map(stage => stage.trim()))];
+      const selections = stages.map(stage => selectSpecialists(root, stage, options.risk, options.topic));
+      const result = selections[0];
+      if (selections.length > 1) {
+        const roles = [...new Map(selections.flatMap(s => s.roles).map(role => [role.id, role])).values()];
+        const routing = selections.map(s => ({ stage: s.stage, roles: s.roles.map(role => role.id) }));
+        if (options.json) console.log(JSON.stringify({ routing, risk: result.risk, enabled: result.enabled, roles,
+          independentReviewRequired: result.independentReviewRequired }, null, 2));
+        else {
+          for (const s of routing) console.log(`${s.stage}: ${s.roles.join(', ') || 'disabled/none'}`);
+          for (const role of roles) console.log(`${role.id}: ${role.skill ?? role.contractPath ?? 'custom contract'}\n${role.instructions}`);
+          if (result.independentReviewRequired) console.log('Independent review required before closure.');
+        }
+        return;
+      }
       if (options.json) console.log(JSON.stringify(result, null, 2));
       else {
         console.log(`Specialists for ${result.stage} (${result.risk}): ${result.roles.map(r => r.id).join(', ') || 'disabled/none'}`);
@@ -72,9 +90,9 @@ export async function runAimSpec(argv = process.argv) {
       }
     });
   program.command('sync').description('Inspect declared native spec synchronization')
-    .command('check <change>').option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
-    .action(async (change: string, options: {store?:string;json?:boolean}) => {
-      const result = await checkSpecSync(await selectedRoot(options.store), change);
+    .command('check <change>').option(inputFlag, inputHelp).option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
+    .action(async (change: string, options: {store?:string;projectInput?:string[];json?:boolean}) => {
+      const result = await checkSpecSync(await selectedRoot(options.store), change, [], projectFiles(options));
       if (options.json) console.log(JSON.stringify(result, null, 2));
       else {
         console.log(`Spec synchronization ${result.status}: ${change}`);
@@ -83,12 +101,14 @@ export async function runAimSpec(argv = process.argv) {
       if (result.status !== 'synchronized') process.exitCode = 1;
     });
   const review = program.command('review').description('Capture/check PRD review identity without generating prose');
-  for (const operation of ['record', 'check']) review.command(`${operation} <change>`).option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
-    .action(async (change: string, options: {store?:string;json?:boolean}) => {
+  for (const operation of ['record', 'check']) review.command(`${operation} <change>`).option(inputFlag, inputHelp).option('--store <id>', 'Selected OpenSpec store').option('--json', 'Output JSON')
+    .action(async (change: string, options: {store?:string;projectInput?:string[];json?:boolean}) => {
       const root = await selectedRoot(options.store);
-      const helperPath = fileURLToPath(new URL('../../extensions/team-workflow/prd/check.mjs', import.meta.url));
-      const helper = await import(pathToFileURL(helperPath).href);
-      const result = operation === 'record' ? helper.recordReview(root, change) : helper.checkReview(root, change);
+      const helper = await reviewHelper();
+      const live = projectFiles(options);
+      const result = operation === 'record'
+        ? helper.recordReview(root, change, live, await captureRenameBodies(root, change))
+        : helper.checkReview(root, change, live);
       console.log(options.json ? JSON.stringify(result, null, 2) : `PRD review ${operation === 'record' ? 'recorded' : 'current'}: ${change} (${result.outcome}).`);
     });
   program.hook('postAction', async (_rootCommand, command) => {

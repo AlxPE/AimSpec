@@ -38,7 +38,8 @@ import {
 import { confirmPrompt, isNonInteractivePromptError } from '../utils/interactive.js';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { folderStyleNameProblem } from './id.js';
-import { assertSpecSync, SpecSyncError } from '../aimspec/spec-sync.js';
+import { archiveReview } from '../aimspec/review.js';
+import { assertSpecSync, captureRenameBodies, SpecSyncError, type RenameBody } from '../aimspec/spec-sync.js';
 import {
   describeNestedChange,
   findNestedChangesIn,
@@ -189,6 +190,7 @@ async function listActiveChangeNames(changesDir: string): Promise<string[]> {
 export interface ArchiveOptions {
   yes?: boolean;
   skipSpecs?: boolean;
+  projectInput?: string[];
   noValidate?: boolean;
   validate?: boolean;
   json?: boolean;
@@ -1364,16 +1366,32 @@ export class ArchiveCommand {
     const archiveDir = root.archiveDir;
     const mainSpecsDir = root.specsDir;
 
+    const aimSpecHint = (command: string) => {
+      const hint = withStoreFlag(root, command);
+      if (!options.projectInput?.length) return hint;
+      const files = options.projectInput.map(file => quoteForShell(file) ?? '<project-file>');
+      return `${hint} --project-input ${files.join(' ')}`;
+    };
+    let renameBodies: RenameBody[] = [];
+    const verifyAimSpecReview = async () => {
+      try {
+        return await archiveReview(root.path, changeName!, options);
+      } catch (error) {
+        throw new ArchiveBlockedError('archive_review_required', (error as Error).message,
+          aimSpecHint(`aimspec review check ${quoteChangeName(changeName!)}`) + '. Complete tasks, verify acceptance and reconcile the PRD before recording review.');
+      }
+    };
     const verifyAimSpecSync = async (): Promise<void> => {
       if (process.env.AIMSPEC_MODE !== '1') return;
-      try { await assertSpecSync(root.path, changeName!); }
+      await verifyAimSpecReview();
+      try { await assertSpecSync(root.path, changeName!, renameBodies, options.projectInput); }
       catch (error) {
         if (!(error instanceof SpecSyncError)) throw error;
         const first = error.result.issues[0];
         throw new ArchiveBlockedError(
           'archive_specs_unsynchronized',
           `${first.message}${error.result.issues.length > 1 ? ` (${error.result.issues.length} synchronization issues)` : ''}`,
-          withStoreFlag(root, `aimspec sync check ${quoteChangeName(changeName!)} --json`) + '. ' + first.fix
+          aimSpecHint(`aimspec sync check ${quoteChangeName(changeName!)} --json`) + '. ' + first.fix
         );
       }
     };
@@ -1642,6 +1660,13 @@ export class ArchiveCommand {
       console.log(`Task status: ${status}`);
     }
 
+    if (process.env.AIMSPEC_MODE === '1') {
+      const review = await verifyAimSpecReview();
+      // Capture before any native spec writes. Prefer the earlier reviewed body.
+      if (!options.skipSpecs) {
+        renameBodies = review?.renameBodies ?? await captureRenameBodies(root.path, changeName);
+      }
+    }
     const incompleteTasks = Math.max(progress.total - progress.completed, 0);
     if (incompleteTasks > 0) {
       if (json) {
