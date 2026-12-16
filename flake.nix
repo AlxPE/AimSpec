@@ -1,5 +1,5 @@
 {
-  description = "OpenSpec - AI-native system for spec-driven development";
+  description = "AimSpec - OpenSpec with PRD reconciliation and configurable specialist guidance";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -26,8 +26,8 @@
     in
     {
       overlays.default = final: _prev: {
-        openspec = final.stdenv.mkDerivation (finalAttrs: {
-          pname = "openspec";
+        aimspec = final.stdenv.mkDerivation (finalAttrs: {
+          pname = "aimspec";
           version = (builtins.fromJSON (builtins.readFile ./package.json)).version;
 
           src = final.lib.fileset.toSource {
@@ -36,6 +36,12 @@
               ./src
               ./bin
               ./schemas
+              ./extensions
+              ./docs/aimspec.md
+              ./README.md
+              ./LICENSE
+              ./NOTICE
+              ./UPSTREAM.md
               ./scripts
               ./test
               ./package.json
@@ -57,7 +63,6 @@
           };
 
           nativeBuildInputs = with final; [
-            installShellFiles
             nodejs_22
             npmHooks.npmInstallHook
             pnpmConfigHook
@@ -74,27 +79,12 @@
 
           dontNpmPrune = true;
 
-          # `openspec completion generate` renders a static command registry, so it
-          # needs no project and no network. Opting out of telemetry also disables
-          # the update check, keeping the build offline.
-          postInstall = final.lib.optionalString (final.stdenv.buildPlatform.canExecute final.stdenv.hostPlatform) ''
-            export OPENSPEC_TELEMETRY=0
-            completions=$(mktemp -d)
-            for shell in bash fish zsh; do
-              $out/bin/openspec completion generate "$shell" > "$completions/openspec.$shell"
-            done
-            installShellCompletion --cmd openspec \
-              --bash "$completions/openspec.bash" \
-              --fish "$completions/openspec.fish" \
-              --zsh "$completions/openspec.zsh"
-          '';
-
           meta = with final.lib; {
-            description = "AI-native system for spec-driven development";
-            homepage = "https://github.com/Fission-AI/OpenSpec";
+            description = "OpenSpec with PRD reconciliation and configurable specialist guidance";
+            homepage = "https://github.com/AlxPE/AimSpec";
             license = licenses.mit;
             maintainers = [ ];
-            mainProgram = "openspec";
+            mainProgram = "aimspec";
           };
         });
       };
@@ -105,15 +95,15 @@
           pkgs = pkgsFor system;
         in
         {
-          default = pkgs.openspec;
-          inherit (pkgs) openspec;
+          default = pkgs.aimspec;
+          inherit (pkgs) aimspec;
         }
       );
 
       apps = forAllSystems (system: {
         default = {
           type = "app";
-          program = "${self.packages.${system}.default}/bin/openspec";
+          program = "${self.packages.${system}.default}/bin/aimspec";
         };
       });
 
@@ -130,7 +120,7 @@
             ];
 
             shellHook = ''
-              echo "OpenSpec development environment"
+              echo "AimSpec development environment"
               echo "Node version: $(node --version)"
               echo "pnpm version: $(pnpm --version)"
               echo "Run 'pnpm install' to install dependencies"

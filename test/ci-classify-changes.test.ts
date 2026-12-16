@@ -82,7 +82,11 @@ describe('classifyChanges', () => {
   });
 
   describe('Nix validation', () => {
-    it.each(['flake.nix', 'flake.lock', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'src/core/completions/zsh.ts'])(
+    it.each([
+      'flake.nix', 'flake.lock', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml',
+      'bin/aimspec.js', 'src/aimspec/install.ts', 'extensions/team-workflow/prd/check.mjs',
+      'schemas/spec-driven/schema.yaml',
+    ])(
       'is needed when %s changes',
       (path) => {
         expect(classifyChanges([M(path)], pkg(), pkg()).nix).toBe(true);

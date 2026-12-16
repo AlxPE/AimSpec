@@ -16,6 +16,8 @@ The framework includes no adopting project's PRD, product records, credentials, 
 
 AimSpec 0.2.0 adds AimSpec-only archive preflight and final freshness checks around the native archive operation. Store setup examples select the executable for the active mode. Additional routing, rename verification and receipt handling live in the AimSpec modules and team bundle. The native schema and upstream CLI remain unchanged.
 
+The Nix flake provides `aimspec` as its package, overlay attribute and default app. It ships the bundled workflow and skips upstream completion generation, which is disabled in this preview. CI checks the version and initializes a temporary project with the packaged executable.
+
 ## Updating the base
 
 1. Keep an `upstream` remote pointing to the official repository and fetch the chosen release.
