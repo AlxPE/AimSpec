@@ -107,8 +107,11 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
   }
 
   it('defaults to Git without prompting in interactive setup', async () => {
+    const home = mkdir('home');
     process.env = {
       ...process.env,
+      HOME: home,
+      USERPROFILE: home,
       XDG_DATA_HOME: dataHome,
       XDG_CONFIG_HOME: configHome,
       OPENSPEC_TELEMETRY: '0',
@@ -129,6 +132,9 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
     confirm.mockResolvedValue(true);
 
     await runStoreCommand(['setup', 'interactive-context']);
+
+    // Report setup errors directly before checking the final sharing hint.
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
 
     // No Git prompt: Git is the default, and the summary reflects it.
     expect(confirm).toHaveBeenCalledTimes(1);
