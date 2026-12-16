@@ -10,8 +10,16 @@
 | Merge queue | `ci.yml` | Checks for the combined changes, with reuse as described below |
 | Push to `main` | `release-prepare.yml` | Updates the Version Packages pull request, or publishes when that pull request merges |
 | Release published | `binaries.yml` | Builds, tests and attaches the binaries to the release |
-| Daily | `ci.yml` | Full suite and Nix on `main` |
+| Tuesday, 07:23 UTC | `ci.yml` | Full suite and Nix on the default branch |
 | Weekly | `security.yml` | Audit |
+
+## AimSpec runner retries
+
+Full CI covers pull requests and merge groups targeting `codex/aimspec` or `main`. The separate AimSpec CI workflow still runs on pushes and pull requests. Manual runs remain available.
+
+When GitHub reports that a hosted runner could not be assigned, `retry-runners.yml` requests another attempt for failed jobs and their dependents. It checks both CI workflows on same-repository branches. It stops after three total attempts, including manual retries. A real test failure, manual cancellation or unclear cause prevents automatic retry. The original failed attempt can still generate an email.
+
+Only the retry job has Actions write access. It runs the default branch helper without installing dependencies or loading pull request code or artifacts.
 
 ## How much of CI a change runs
 

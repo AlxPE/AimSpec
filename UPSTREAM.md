@@ -18,6 +18,8 @@ AimSpec 0.2.0 adds AimSpec-only archive preflight and final freshness checks aro
 
 The Nix flake provides `aimspec` as its package, overlay attribute and default app. It ships the bundled workflow and skips upstream completion generation, which is disabled in this preview. CI checks the version and initializes a temporary project with the packaged executable.
 
+AimSpec runs the inherited compatibility suite weekly and on pull requests and merge groups for both `codex/aimspec` and `main`. Release tracking compares against the event base. A separate [runner retry workflow](.github/workflows/README.md#aimspec-runner-retries) handles confirmed GitHub-hosted runner shortages without changing the required checks.
+
 ## Updating the base
 
 1. Keep an `upstream` remote pointing to the official repository and fetch the chosen release.
