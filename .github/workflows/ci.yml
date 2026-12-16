@@ -2,7 +2,6 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, codex/aimspec]
   merge_group:
     branches: [main, codex/aimspec]
   # Weekly compatibility check for runner images, Node.js and npm releases.
@@ -66,7 +65,12 @@ jobs:
 
   test_matrix:
     name: Test (${{ matrix.label }})
-    runs-on: ${{ matrix.os }}
+    # Keep ARM coverage on weekly/manual runs. Use GitHub's standard Intel
+    # pool on PRs and on retries when ARM runners could not be allocated.
+    runs-on: >-
+      ${{ matrix.os == 'macos-latest' &&
+          (github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.run_attempt > 1)
+          && 'macos-15-intel' || matrix.os }}
     timeout-minutes: 15
     needs: changes
     if: needs.changes.outputs.run == 'full'
@@ -79,6 +83,7 @@ jobs:
           - os: ubuntu-latest
             shell: bash
             label: linux-bash
+            package_check: true
             node: '22.20.0'
             vitest_workers: 4
           # macOS and Windows run the suite much slower than Linux, so each is
@@ -122,8 +127,15 @@ jobs:
           - os: ubuntu-latest
             shell: bash
             label: linux-bash-node24
+            package_check: true
             node: '24'
             vitest_workers: 4
+          - os: windows-latest
+            shell: pwsh
+            label: windows-aimspec-node24
+            node: '24'
+            vitest_workers: 2
+            suite: test/aimspec
 
     defaults:
       run:
@@ -161,7 +173,7 @@ jobs:
           node -p "JSON.stringify({ platform: process.platform, arch: process.arch, shell: process.env.SHELL || process.env.ComSpec || '', tmpdir: require('os').tmpdir() })"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build project
         run: pnpm run build
@@ -169,7 +181,14 @@ jobs:
       - name: Run tests
         env:
           VITEST_MAX_WORKERS: ${{ matrix.vitest_workers }}
-        run: pnpm test ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}
+        run: pnpm test ${{ matrix.shard && format('--shard={0}', matrix.shard) || matrix.suite || '' }}
+
+      - name: Verify AimSpec release identity and package contents
+        if: matrix.package_check
+        run: |
+          node scripts/aimspec-version.mjs
+          pnpm audit:package
+          npm pack --ignore-scripts
 
   # Documentation-only changes skip the CLI tests above and run just the tests
   # that read the docs. Name a new docs-reading test here
@@ -196,7 +215,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build project
         run: pnpm run build
@@ -242,7 +261,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build project
         run: pnpm run build
@@ -273,7 +292,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The build is the type check: tsc compiles the same files with the
       # same tsconfig.json, and fails on any type error.
@@ -311,7 +330,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build project
         run: pnpm run build
@@ -478,7 +497,7 @@ jobs:
 
       - name: Install dependencies
         if: steps.changed-changesets.outputs.has_changesets == 'true'
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Validate release-tracked changesets
         if: steps.changed-changesets.outputs.has_changesets == 'true'

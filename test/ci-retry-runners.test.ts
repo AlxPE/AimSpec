@@ -91,14 +91,31 @@ describe('CI triggers and privileges', () => {
   it('keeps code, manual and weekly checks, including every platform', () => {
     expect(ci.on.schedule).toEqual([{ cron: '23 7 * * 2' }]);
     expect(ci.on).toHaveProperty('workflow_dispatch');
-    for (const event of ['pull_request', 'merge_group']) {
-      expect(ci.on[event].branches).toEqual(['main', 'codex/aimspec']);
-    }
+    expect(ci.on).toHaveProperty('pull_request');
+    expect(ci.on.merge_group.branches).toEqual(['main', 'codex/aimspec']);
     const platforms = ci.jobs.test_matrix.strategy.matrix.include.map((entry: { os: string }) => entry.os);
     expect(platforms).toEqual(expect.arrayContaining(['macos-latest', 'ubuntu-latest', 'windows-latest']));
     expect(ci.jobs['validate-changesets'].env.BASE_SHA).toContain('github.event.pull_request.base.sha');
     expect(JSON.stringify(ci.jobs['validate-changesets'])).not.toContain('origin/main');
     expect(workflow('aimspec').on.push.branches).toContain('codex/aimspec');
+  });
+
+  it('has one PR suite and retains package and Windows coverage', () => {
+    expect(workflow('aimspec').on).not.toHaveProperty('pull_request');
+    const job = ci.jobs.test_matrix;
+    const entries = job.strategy.matrix.include;
+    expect(entries.filter((e: any) => e.package_check).map((e: any) => e.node)).toEqual(['22.20.0', '24']);
+    expect(entries).toContainEqual(expect.objectContaining({ os: 'windows-latest', node: '24', suite: 'test/aimspec' }));
+    expect(job.steps.find((s: any) => s.name === 'Run tests').run).toContain('matrix.suite');
+    const pack = job.steps.find((s: any) => s.if === 'matrix.package_check');
+    for (const command of ['node scripts/aimspec-version.mjs', 'pnpm audit:package', 'npm pack --ignore-scripts']) {
+      expect(pack.run).toContain(command);
+    }
+    const runner = job['runs-on'];
+    expect(runner).toContain("matrix.os == 'macos-latest'");
+    expect(runner).toContain("github.event_name == 'pull_request'");
+    expect(runner).toContain("github.run_attempt > 1");
+    expect(runner).toContain("'macos-15-intel' || matrix.os");
   });
 
   it('isolates write permission and checks out only the trusted default-branch helper', () => {

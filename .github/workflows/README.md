@@ -4,7 +4,8 @@
 
 | Event | Workflow | What it does |
 | --- | --- | --- |
-| Pull request | `ci.yml` | Tests on Linux, macOS and Windows, lint, upgrade tests, Nix build |
+| Pull request | `ci.yml` | Linux, macOS and Windows tests, lint, upgrades, package checks and Nix when affected |
+| Push to `codex/aimspec` or `main`, or AimSpec release tag | `aimspec.yml` | Verify the pushed revision and package |
 | Pull request | `binaries.yml` | Builds the 8 standalone binaries and tests each on its own OS and CPU |
 | Pull request | `security.yml` | Dependency review and audit |
 | Merge queue | `ci.yml` | Checks for the combined changes, with reuse as described below |
@@ -15,7 +16,9 @@
 
 ## AimSpec runner retries
 
-Full CI covers pull requests and merge groups targeting `codex/aimspec` or `main`. The separate AimSpec CI workflow still runs on pushes and pull requests. Manual runs remain available.
+Only `ci.yml` runs the compatibility and AimSpec suites on pull requests. Its Linux jobs check the package on Node 22.20 and 24. Windows also runs the AimSpec tests on Node 24. The same checks cover merge groups for `codex/aimspec` and `main`. Both workflows support manual runs.
+
+PRs and merge groups use standard Intel macOS runners. Scheduled and manual checks start on ARM macOS and use Intel for retries. A retry on Intel verifies macOS compatibility but leaves ARM execution unconfirmed for that shard.
 
 When GitHub reports that a hosted runner could not be assigned, `retry-runners.yml` requests another attempt for failed jobs and their dependents. It checks both CI workflows on same-repository branches. It stops after three total attempts, including manual retries. A real test failure, manual cancellation or unclear cause prevents automatic retry. The original failed attempt can still generate an email.
 

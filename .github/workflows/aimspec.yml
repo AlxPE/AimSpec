@@ -3,7 +3,6 @@ on:
   push:
     branches: [codex/aimspec, main]
     tags: ['aimspec-v*']
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
