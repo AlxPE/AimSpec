@@ -1,5 +1,9 @@
 # AimSpec changelog
 
+## 0.2.1 - Unreleased
+
+- Fix Nix builds by installing the AimSpec executable and its workflow assets. CI now creates a fresh Codex project with the packaged CLI.
+
 ## 0.2.0 - 2026-12-15
 
 - Resolve Windows short-path aliases during setup and use portable paths for review inputs.
