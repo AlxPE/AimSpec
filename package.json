@@ -1,6 +1,6 @@
 {
   "name": "@alxpe/aimspec",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "OpenSpec with PRD reconciliation and configurable specialist guidance",
   "keywords": [
     "openspec",

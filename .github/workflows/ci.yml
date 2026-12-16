@@ -398,19 +398,19 @@ jobs:
                   flake.overlays.default
                   (_final: prev: {
                     nodejs_22 = prev.nodejs_22.overrideAttrs (_: {
-                      pname = "openspec-test-nodejs";
+                      pname = "aimspec-test-nodejs";
                     });
                   })
                 ];
               };
-              overridden = pkgs.openspec.overrideAttrs (_: { version = "0.0.0-test"; });
+              overridden = pkgs.aimspec.overrideAttrs (_: { version = "0.0.0-test"; });
             in
-            assert pkgs.openspec.drvPath == flake.packages.${system}.default.drvPath;
-            assert pkgs.openspec.drvPath == flake.packages.${system}.openspec.drvPath;
+            assert pkgs.aimspec.drvPath == flake.packages.${system}.default.drvPath;
+            assert pkgs.aimspec.drvPath == flake.packages.${system}.aimspec.drvPath;
             # stdenv selects the dev output of multi-output native build inputs.
             assert builtins.any (input: input.drvPath == composed.nodejs_22.drvPath)
-              composed.openspec.nativeBuildInputs;
-            assert composed.openspec.drvPath != pkgs.openspec.drvPath;
+              composed.aimspec.nativeBuildInputs;
+            assert composed.aimspec.drvPath != pkgs.aimspec.drvPath;
             assert overridden.version == "0.0.0-test";
             assert overridden.pnpmDeps.version == "0.0.0-test";
             true
@@ -419,40 +419,21 @@ jobs:
       - name: Build with Nix
         run: nix build
 
-      - name: Verify build output
+      - name: Verify AimSpec binary and bundled workflow
         run: |
-          if [ ! -e "result" ]; then
-            echo "Error: Nix build output 'result' symlink not found"
-            exit 1
-          fi
-          if [ ! -f "result/bin/openspec" ]; then
-            echo "Error: openspec binary not found in build output"
-            exit 1
-          fi
-          for completion in \
-            "share/bash-completion/completions/openspec.bash" \
-            "share/fish/vendor_completions.d/openspec.fish" \
-            "share/zsh/site-functions/_openspec"; do
-            if [ ! -s "result/$completion" ]; then
-              echo "Error: completion script missing or empty: $completion"
-              exit 1
-            fi
-          done
-          if [ "$(head -1 result/share/zsh/site-functions/_openspec)" != "#compdef openspec" ]; then
-            echo "Error: zsh completion is not autoloadable (missing #compdef header)"
-            exit 1
-          fi
-          echo "✅ Build output verified"
+          cli="$PWD/result/bin/aimspec"
+          test -x "$cli"
+          expected=$(jq -er '.version' package.json)
+          version=$(nix run . -- --version)
+          echo "AimSpec version: $version (expected $expected)"
+          test "$version" = "$expected"
 
-      - name: Test binary execution
-        run: |
-          VERSION=$(nix run . -- --version)
-          echo "OpenSpec version: $VERSION"
-          if [ -z "$VERSION" ]; then
-            echo "Error: Version command returned empty output"
-            exit 1
-          fi
-          echo "✅ Binary execution successful"
+          # Run outside the checkout so missing package assets cannot fall back to source.
+          cd "$(mktemp -d)"
+          "$cli" init --tools codex --scope project
+          test -s openspec/aimspec.json
+          test -s openspec/extensions/aimspec/prd/check.mjs
+          test -s .agents/skills/openspec-apply-change/SKILL.md
 
   validate-changesets:
     name: Validate Release Tracking

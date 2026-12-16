@@ -20,8 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const DOCS_DIRECTORIES = ['docs/', 'docs-lab/', 'website/', 'assets/'];
 
-// The Nix build depends on these. It runs `openspec completion generate`, so a
-// change to the generator can break packaging without touching flake.nix.
+// Validate changes to the Nix build and the AimSpec initialization smoke test inputs.
 const NIX_FILES = new Set([
   'flake.nix',
   'flake.lock',
@@ -30,9 +29,9 @@ const NIX_FILES = new Set([
   'pnpm-workspace.yaml',
   'scripts/update-flake.sh',
   '.github/workflows/ci.yml',
-  'src/commands/completion.ts',
+  'bin/aimspec.js',
 ]);
-const NIX_DIRECTORIES = ['src/core/completions/'];
+const NIX_DIRECTORIES = ['src/aimspec/', 'extensions/team-workflow/', 'schemas/'];
 
 function isDocs(path) {
   if (DOCS_DIRECTORIES.some((directory) => path.startsWith(directory))) return true;
