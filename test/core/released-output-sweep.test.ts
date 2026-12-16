@@ -231,6 +231,9 @@ describe('stale released output', () => {
     );
     const result = await runCLI(['init', '--tools', 'all'], {
       cwd: project,
+      // All tools, both delivery modes and every workflow write hundreds of
+      // files. Leave time within the 120s test for the subsequent directory walk.
+      timeoutMs: process.platform === 'win32' ? 90_000 : undefined,
       env: { HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: xdg, CODEX_HOME: path.join(home, '.codex'), CI: '1' },
     });
     expect(result.exitCode, result.stderr).toBe(0);

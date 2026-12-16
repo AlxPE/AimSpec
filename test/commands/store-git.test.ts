@@ -51,7 +51,6 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
   let configHome: string;
   let globalDataDir: string;
   let env: NodeJS.ProcessEnv;
-  let originalEnv: NodeJS.ProcessEnv;
   let originalCwd: string;
   let originalStdinTTY: boolean | undefined;
   let originalExitCode: string | number | undefined;
@@ -72,7 +71,6 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
     };
     globalDataDir = getGlobalDataDir({ env });
 
-    originalEnv = { ...process.env };
     originalCwd = process.cwd();
     originalStdinTTY = (process.stdin as NodeJS.ReadStream & { isTTY?: boolean }).isTTY;
     originalExitCode = process.exitCode;
@@ -80,7 +78,7 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
   });
 
   afterEach(() => {
-    process.env = originalEnv;
+    vi.unstubAllEnvs();
     process.chdir(originalCwd);
     (process.stdin as NodeJS.ReadStream & { isTTY?: boolean }).isTTY = originalStdinTTY;
     process.exitCode = originalExitCode;
@@ -107,15 +105,20 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
   }
 
   it('defaults to Git without prompting in interactive setup', async () => {
-    process.env = {
-      ...process.env,
+    const home = mkdir('home');
+    // Keep Node's native environment object so spawned Git processes see
+    // the fixture identity. Restore each variable after the test.
+    const setupEnv = {
+      HOME: home,
+      USERPROFILE: home,
       XDG_DATA_HOME: dataHome,
       XDG_CONFIG_HOME: configHome,
       OPENSPEC_TELEMETRY: '0',
       ...isolatedGitEnv(tempDir),
     };
-    delete process.env.OPEN_SPEC_INTERACTIVE;
-    delete process.env.CI;
+    for (const [name, value] of Object.entries(setupEnv)) vi.stubEnv(name, value);
+    vi.stubEnv('OPEN_SPEC_INTERACTIVE', undefined);
+    vi.stubEnv('CI', undefined);
     process.chdir(tempDir);
     (process.stdin as NodeJS.ReadStream & { isTTY?: boolean }).isTTY = true;
     consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -130,6 +133,9 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
 
     await runStoreCommand(['setup', 'interactive-context']);
 
+    // Report setup errors directly before checking the final sharing hint.
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+
     // No Git prompt: Git is the default, and the summary reflects it.
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(confirm).toHaveBeenNthCalledWith(1, {
@@ -141,10 +147,14 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
       'Share this store by committing and pushing it like any Git repo.'
     );
     expect(fs.existsSync(path.join(storeRoot, '.git'))).toBe(true);
-    const committed = execFileSync('git', ['log', '--format=%s'], { cwd: storeRoot })
+    const committed = execFileSync('git', ['log', '--format=%s%n%an <%ae>%n%cn <%ce>'], { cwd: storeRoot })
       .toString()
       .trim();
-    expect(committed).toBe('Initialize OpenSpec store interactive-context');
+    expect(committed.split(/\r?\n/)).toEqual([
+      'Initialize OpenSpec store interactive-context',
+      'Store Tester <tester@example.com>',
+      'Store Tester <tester@example.com>',
+    ]);
     expect(process.exitCode).toBeUndefined();
   });
 
