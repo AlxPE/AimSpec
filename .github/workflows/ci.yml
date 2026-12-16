@@ -71,7 +71,7 @@ jobs:
       ${{ matrix.os == 'macos-latest' &&
           (github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.run_attempt > 1)
           && 'macos-15-intel' || matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 25 || 15 }}
     needs: changes
     if: needs.changes.outputs.run == 'full'
     strategy:

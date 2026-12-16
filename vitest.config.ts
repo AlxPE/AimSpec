@@ -28,9 +28,11 @@ function resolveMaxWorkers(): number | undefined {
   return Math.min(4, Math.max(1, cpuCount));
 }
 
-// Starting a process on Windows is slow enough that a test or hook which runs
-// the CLI or git a few times can pass 10s on a busy CI runner.
-const defaultTimeoutMs = process.platform === 'win32' ? 30_000 : 10_000;
+// Tests that start several CLI processes can exceed 10s on Windows and
+// GitHub-hosted Intel Macs. Keep the shorter default on local Macs and ARM.
+const hostedIntelMac = process.env.GITHUB_ACTIONS === 'true' &&
+  process.platform === 'darwin' && process.arch === 'x64';
+const defaultTimeoutMs = process.platform === 'win32' || hostedIntelMac ? 30_000 : 10_000;
 
 export default defineConfig({
   test: {
