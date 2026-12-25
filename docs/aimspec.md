@@ -31,6 +31,8 @@ For relevant UI/copy bugs, use focused rendered/DOM regressions and essential re
 
 Fresh AimSpec bindings set `"strictArchive": true` in `openspec/aimspec.json`. Updates preserve existing bindings. A missing key on an older binding means standard mode. Set the boolean to `false` to opt out. Reassess active reviews after changing policy. No change to archived history is required.
 
+Generated single and bulk archive guidance checks strict mode before offering task-warning confirmation. Strict zero-task or incomplete-task changes remain active; user confirmation cannot waive them. Review recording captures identity and can succeed before task completion, but that receipt does not establish archive readiness. Finish the checklist, reassess the review and record it again before strict closure. Standard mode retains its confirmation behavior.
+
 Strict archive requires a nonempty completed tracked checklist and a current review with consistency passed or fixed, clarification resolved or unnecessary, and an executed passing check. Add this entry to the existing `prd-review.json` before recording it.
 
 ```json

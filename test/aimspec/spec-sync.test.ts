@@ -47,6 +47,31 @@ describe('read-only native spec synchronization', () => {
     fs.writeFileSync(f.source, '## ADDED Requirements\n' + block('Third')); fs.unlinkSync(f.target);
     expect((await checkSpecSync(f.root, 'demo-change')).status).toBe('pending');
   });
+  it.each([
+    ['missing', 'missing declared scenario(s): "Guard against false credit"'],
+    ['changed', 'changed scenario body/bodies: "Guard against false credit"'],
+    ['extra', 'additional accepted scenario(s): "Unapproved scenario"'],
+    ['prose', 'requirement text or formatting differs'],
+  ])('identifies %s ADDED delivery differences without changing bytes or accepting the collision', async (kind, diagnostic) => {
+    const scenario = '\n#### Scenario: Guard against false credit\n- **WHEN** unfinished work is cancelled\n- **THEN** it is not counted as completed\n';
+    const expected = block('Reverse a withdrawal') + scenario;
+    let accepted = expected;
+    if (kind === 'missing') accepted = block('Reverse a withdrawal');
+    if (kind === 'changed') accepted = expected.replace('not counted as completed', 'counted as completed');
+    if (kind === 'extra') accepted += '\n#### Scenario: Unapproved scenario\n- **WHEN** requested\n- **THEN** credit is granted\n';
+    if (kind === 'prose') accepted = expected.replace('SHALL support', 'SHALL always support');
+    const f = fixture('## ADDED Requirements\n' + expected, main(accepted));
+    const before = [fs.readFileSync(f.source), fs.readFileSync(f.target)];
+    const result = await checkSpecSync(f.root, 'demo-change');
+    expect(result.status).toBe('invalid');
+    expect(result.issues[0].code).toBe('sync_unverifiable_delta');
+    expect(result.issues[0].message).toContain('Reverse a withdrawal');
+    expect(result.issues[0].message).toContain(diagnostic);
+    expect(fs.readFileSync(f.source)).toEqual(before[0]);
+    expect(fs.readFileSync(f.target)).toEqual(before[1]);
+    fs.writeFileSync(f.target, main(expected).replaceAll('\n', '\r\n'));
+    expect((await checkSpecSync(f.root, 'demo-change')).status).toBe('synchronized');
+  });
   it('preserves already synchronized CRLF and unrelated formatting', async () => {
     const f = fixture('## MODIFIED Requirements\n' + block('Existing'), main(block('Existing')).replaceAll('\n', '\r\n') + '\r\n\r\n');
     const before = fs.readFileSync(f.target);

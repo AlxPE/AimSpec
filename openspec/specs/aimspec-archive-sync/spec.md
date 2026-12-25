@@ -17,6 +17,14 @@ AimSpec SHALL provide a read-only check of an active change's declared native sp
 - **WHEN** declared additions, modifications, removals and renames are fully reflected in accepted specs
 - **THEN** the check passes, preserving authored format and unrelated requirements
 
+#### Scenario: Partially delivered added requirement
+- **WHEN** an accepted ADDED requirement lacks a declared scenario or contains a changed scenario body
+- **THEN** sync fails with the requirement and missing or changed scenario names, without changing project files
+
+#### Scenario: Conflicting accepted content
+- **WHEN** the ADDED block differs only in prose or accepted scenarios include additional behavior
+- **THEN** sync still fails and identifies the conflicting content for reconciliation
+
 ### Requirement: Archive requires synchronized declared specifications
 AimSpec archive SHALL refuse to move an active change when its declared native operations remain unapplied or cannot be verified. Skipping merge or validation SHALL not waive this check.
 
@@ -38,6 +46,11 @@ Generated AimSpec single and bulk archive instructions SHALL route final moves t
 #### Scenario: Agent-managed merge
 - **WHEN** an agent completes an intelligent sync using an installed AimSpec integration
 - **THEN** final archive uses the guarded command rather than an unverified filesystem move
+
+#### Scenario: Bulk rules are fetched before writes
+- **WHEN** a confirmed bulk archive includes concrete spec deltas
+- **THEN** both generated skills and commands fetch each required specs-rule snapshot once before any main-spec write or change move
+- **AND** failed or invalid snapshot responses stop the whole batch before writes
 
 ### Requirement: Selected roots and native compatibility remain intact
 Synchronization checks SHALL respect the selected project/store, nested capability paths and native cross-platform path containment. The upstream executable SHALL retain its existing behavior.
