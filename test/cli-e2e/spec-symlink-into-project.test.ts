@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { tmpdir } from 'os';
 import { runCLI } from '../helpers/run-cli.js';
+import { settleFixture } from '../helpers/stable-fixture.js';
 
 /**
  * The layout reported in #2100: a project keeps its main specs beside the
@@ -111,8 +112,9 @@ describeWithSymlinks('a main spec that is a symlink into the project (#2100)', (
     });
 
     it('archives through the link, leaving the link and the docs file in place', async () => {
+      await settleFixture(projectDir);
       const result = await runCLI(['archive', 'add-mfa', '--yes'], { cwd: projectDir });
-      expect(result.exitCode).toBe(0);
+      expect(result.exitCode, result.stderr || result.stdout).toBe(0);
 
       // The merge landed in the file the docs own, and kept what was there.
       const merged = await fs.readFile(docsSpec, 'utf-8');

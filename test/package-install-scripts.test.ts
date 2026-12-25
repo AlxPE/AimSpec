@@ -76,7 +76,8 @@ describe('npm source installation', () => {
       type: 'module',
       files: ['dist'],
       scripts: { prepare: scripts.prepare, prepack: scripts.prepack, build: scripts.build },
-      devDependencies: { typescript: pathToFileURL(compilerDir).href },
+      // npm local-folder dependencies must retain filesystem spaces, not URL escapes.
+      devDependencies: { typescript: `file:${compilerDir}` },
     }));
     fs.copyFileSync(path.join(repoRoot, 'build.js'), path.join(sourceDir, 'build.js'));
     fs.writeFileSync(path.join(sourceDir, 'tsconfig.json'), JSON.stringify({

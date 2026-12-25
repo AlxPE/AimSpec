@@ -5,13 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parse, stringify } from 'yaml';
+import { settleFixtureSync } from '../helpers/stable-fixture.js';
 
 const cli=path.resolve('bin/aimspec.js');
 const roots:string[]=[];
 function fixture(){const root=fs.mkdtempSync(path.join(os.tmpdir(),'aimspec-cli-'));roots.push(root);return root;}
 function run(root:string,args:string[],ok=true){
+ if(args[0]==='archive')settleFixtureSync(root);
  const r=spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8',timeout:30000,env:{...process.env,NO_COLOR:'1',DO_NOT_TRACK:'1',OPENSPEC_TELEMETRY:'0',XDG_CONFIG_HOME:path.join(root,'.state/config'),XDG_DATA_HOME:path.join(root,'.state/data')}});
- if(ok)expect(r.status,r.stderr||r.error?.message).toBe(0);else expect(r.status).not.toBe(0);return r;
+ if(ok)expect(r.status,[r.stderr,r.stdout,r.error?.message].filter(Boolean).join('\n')).toBe(0);else expect(r.status).not.toBe(0);return r;
 }
 function standardMode(root:string){
  const file=path.join(root,'openspec/aimspec.json');
