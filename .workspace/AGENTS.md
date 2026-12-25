@@ -7,10 +7,9 @@ This AimSpec folder under the personal Google Drive Products directory is the on
 ## Directory boundaries
 
 - framework/ is the canonical Git source repository. Keep its established source, build, tests, upstream history and package allowlist intact. Only reviewed framework code and generic documentation belong in its release package.
-- support/audits/ preserves historical audit runs, synthetic adopting projects, isolation copies, packages and evidence. These are supporting records, not additional canonical framework sources or released behavior.
+- support/tests/ is the only location for operational experiments, test runs, audits and synthetic projects. Give every run its own direct child named YYYY-MM-DD-test-name/ (for example 2026-12-25-package-install/). Keep that run's logs, reports, fixtures, candidates, screenshots, temporary files and caches together inside it; set TMPDIR/TEMP/TMP and package-cache paths to its tmp/ and cache/ children. Never create undated shared test or scratch roots.
 - support/packages/ holds retained local package archives outside the source working tree.
 - support/consolidation/ records provenance, file identities, relocation and uncommitted-work reconciliation.
-- New investigations, test projects, candidate checkouts, package audits, screenshots, reports, caches and scratch files must stay under support/ in this AimSpec root. Use a descriptive per-task subfolder. Put temporary output under support/tmp/ and set task-specific TMPDIR/TEMP/TMP and package-cache locations there when tools need them.
 - Do not create sibling AimSpec-audits folders, project/test roots in Tech, folders in unrelated products, or external scratch directories for AimSpec work. Do not create compatibility copies or symlinks outside this root. Ask only if an external path is genuinely required and not already authorized.
 - A real adopting product keeps its own installed dependency and product records in its own authorized root. That is not permission to create an external AimSpec test project.
 
