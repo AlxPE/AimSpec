@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import {
   getGlobalDataDir,
@@ -369,10 +370,15 @@ describe('store canonical remote (3.3)', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, 
       git(originWorktree, 'add', '-A');
       git(originWorktree, 'commit', '-m', 'init');
 
-      // The app repo declares the reference with the clone source. The
-      // forward-slash spelling keeps the remote shell-safe on Windows
-      // (backslashes fail isShellSafeRemote); git accepts it anywhere.
-      const originRemote = originWorktree.split(path.sep).join('/');
+      // Keep the printed remote shell-inert even when the checkout path
+      // contains spaces. An isolated Git rewrite sends this synthetic URL
+      // to the local fixture; no network or relaxed command guard is needed.
+      const originRemote = 'https://example.invalid/team-context.git';
+      Object.assign(e2eEnv, {
+        GIT_CONFIG_COUNT: '1',
+        GIT_CONFIG_KEY_0: `url.${pathToFileURL(originWorktree).href}.insteadOf`,
+        GIT_CONFIG_VALUE_0: originRemote,
+      });
       const appRepo = path.join(tempDir, 'app-repo');
       fs.mkdirSync(path.join(appRepo, 'openspec'), { recursive: true });
       fs.writeFileSync(

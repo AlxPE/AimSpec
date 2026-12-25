@@ -1,3 +1,4 @@
+import { settleFixture } from '../../helpers/stable-fixture.js';
 import { describe, it, expect, afterAll } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -267,7 +268,10 @@ async function projectWithDelta(delta: string) {
     XDG_DATA_HOME: path.join(home, '.local', 'share'),
     OPENSPEC_NO_ANIMATION: '1',
   };
-  const cli = (args: string[]) => runCLI(args, { cwd: project, env, timeoutMs: 60_000 });
+  const cli = async (args: string[]) => {
+    if (args[0] === 'archive') await settleFixture(project);
+    return runCLI(args, { cwd: project, env, timeoutMs: 60_000 });
+  };
   const writeChange = async (name: string, spec: string) => {
     expect((await cli(['new', 'change', name])).exitCode).toBe(0);
     const dir = path.join(project, 'openspec', 'changes', name);
@@ -304,7 +308,8 @@ describe('show --json --deltas-only reports what archive applies (e2e)', () => {
       ['## REMOVED Requirements', '### Requirement: Late Fees', '**Reason**: no longer charged', ''].join('\n')
     );
     expect(await project.shownOperations()).toEqual(['REMOVED']);
-    expect((await project.cli(['archive', 'edit', '--yes'])).exitCode).toBe(0);
+    const archived = await project.cli(['archive', 'edit', '--yes']);
+    expect(archived.exitCode, archived.stderr || archived.stdout).toBe(0);
     expect(await project.mainRequirements()).toEqual(['Invoice Generation']);
   }, 120_000);
 
@@ -312,7 +317,8 @@ describe('show --json --deltas-only reports what archive applies (e2e)', () => {
     const project = await projectWithDelta(['## REMOVED Requirements', '- `### Requirement: Late Fees`', ''].join('\n'));
     const shown = await project.shownOperations();
 
-    expect((await project.cli(['archive', 'edit', '--yes'])).exitCode).toBe(0);
+    const archived = await project.cli(['archive', 'edit', '--yes']);
+    expect(archived.exitCode, archived.stderr || archived.stdout).toBe(0);
     expect(await project.mainRequirements()).toEqual(['Invoice Generation']);
     expect(shown).toEqual(['REMOVED']);
   }, 120_000);
