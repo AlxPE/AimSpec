@@ -38,3 +38,13 @@ pnpm test
 Run relevant test/aimspec cases while iterating, then the inherited compatibility suite at handoff. Before releasing, inspect npm pack contents and test the actual tarball in a clean disposable prefix/project, including update preservation, PRD receipt checks and explicit store selection. Verify license/notice assets and exclude adopting-project/personal material.
 
 Publishing, tags and remote changes require task authorization. AimSpec releases currently use GitHub tarballs; npm registry publishing is intentionally blocked. Inherited upstream publishing jobs are restricted to the official repository. Update the changelog and provenance with each deliberate base upgrade.
+
+## Mandatory change closure: MAIN branch status
+
+Standing owner instruction: completed AimSpec changes are committed, pushed and merged into the designated integration branch when required checks permit. Normal Git delivery within this repository is authorized; releases, tags, unrelated repositories, history rewriting and bypassing checks are not implied.
+
+- MAIN means the actual designated integration/default branch. It is currently `codex/aimspec` in this repository. Name the full branch explicitly. A branch literally named `main` must not be assumed equivalent, overwritten or merged merely because of its name.
+- Finish through a reviewable task branch and pull request. Include relevant authorized commits, verify the remote branch after push, honor required checks/reviews, merge, and synchronize the local integration branch. Do not stop silently at a local commit or an open pull request. If a real blocker prevents completion, state it plainly.
+- At the end of every change report: repository and MAIN ref; current local and live remote commit IDs; ahead/behind counts; tracked and untracked working-tree status; task commit(s), pull request and merged/pushed state; actual tests/checks and any failures, skips or reused evidence; unresolved task work and explicitly excluded local/private artifacts.
+- Never claim all work is committed, merged, pushed or verified from a clean working tree alone. Verify each claim against the live authorized repository. Keep local commit, pushed branch, merged change and published release distinct. Disclose incomplete work immediately and retain failed checks.
+- Scope this inspection to AimSpec. Do not inspect or modify another project merely to produce this handoff. Large/private local evidence archives remain under support/ and are explicitly disclosed as excluded from Git; maintain a sanitized versioned summary.
