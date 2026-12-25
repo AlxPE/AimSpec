@@ -2,6 +2,10 @@
 
 ## 0.2.1 - Unreleased
 
+- Align single/bulk archive guidance with strict task gates, distinguish review recording from archive readiness, and preserve standard-mode confirmation.
+- Name missing or changed scenarios when native ADDED synchronization collides with a partially delivered requirement.
+- Distinguish the unreleased source version from the tagged installation example in README.
+
 - Fix Nix builds by installing the AimSpec executable and its workflow assets. CI now creates a fresh Codex project with the packaged CLI.
 
 ## 0.2.0 - 2026-12-15

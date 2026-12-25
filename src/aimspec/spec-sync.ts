@@ -7,7 +7,7 @@ import { folderStyleNameProblem } from '../core/id.js';
 import { buildUpdatedSpec, findSpecUpdates } from '../core/specs-apply.js';
 import { Validator } from '../core/validation/validator.js';
 import { VALIDATION_MESSAGES } from '../core/validation/constants.js';
-import { extractRequirementsSection, normalizeRequirementName, foldRequirementName, parseDeltaSpec, type DeltaPlan } from '../core/parsers/requirement-blocks.js';
+import { extractRequirementsSection, normalizeRequirementName, foldRequirementName, parseDeltaSpec, parseScenarioBlocks, diffScenarioNames, type DeltaPlan } from '../core/parsers/requirement-blocks.js';
 import { readRetireCapabilitiesMarker, METADATA_FILENAME } from '../utils/change-metadata.js';
 import { hasAnyFileUnder } from '../utils/spec-discovery.js';
 import { FileSystemUtils } from '../utils/file-system.js';
@@ -74,6 +74,34 @@ function terminalOperationsDelivered(plan: DeltaPlan, content: string | undefine
     const actual = current.get(normalizeRequirementName(block.name));
     return actual !== undefined && normalizeRaw(actual.raw) === normalizeRaw(block.raw);
   });
+}
+
+/** Explain native ADDED collisions without changing native acceptance or parsing. */
+function describeAddedCollision(capability: string, plan: DeltaPlan, content: string, error: string): string {
+  const blocks = extractRequirementsSection(content).bodyBlocks;
+  const normalize = (raw: string) => raw.replace(/\r\n?/g, '\n').trim();
+  for (const expected of plan.added) {
+    if (error !== `${capability} ADDED failed for header "### Requirement: ${expected.name}" - already exists`) continue;
+    const actual = blocks.find(block => normalizeRequirementName(block.name) === normalizeRequirementName(expected.name));
+    if (!actual) continue;
+    const diff = diffScenarioNames(expected, actual);
+    const remaining = parseScenarioBlocks(actual.raw);
+    const changed: string[] = [];
+    for (const scenario of parseScenarioBlocks(expected.raw)) {
+      const index = remaining.findIndex(candidate => candidate.name === scenario.name);
+      if (index < 0) continue;
+      const [candidate] = remaining.splice(index, 1);
+      if (normalize(candidate.raw) !== normalize(scenario.raw)) changed.push(scenario.name);
+    }
+    const names = (items: string[]) => items.map(name => JSON.stringify(name)).join(', ');
+    const details = [
+      ...(diff.missing.length ? [`missing declared scenario(s): ${names(diff.missing)}`] : []),
+      ...(changed.length ? [`changed scenario body/bodies: ${names(changed)}`] : []),
+      ...(diff.added.length ? [`additional accepted scenario(s): ${names(diff.added)}`] : []),
+    ];
+    return ` Accepted requirement "${expected.name}" differs from the declared ADDED block: ${details.join('; ') || 'requirement text or formatting differs'}. Compare the complete declared block with the accepted spec and reconcile the authorized behavior; do not discard scenarios to make the check pass.`;
+  }
+  return '';
 }
 
 export interface RenameBody {
@@ -234,7 +262,15 @@ export async function checkSpecSync(root: string, change: string, captured: Rena
           }
         }
       } catch (error) {
-        issue('sync_unverifiable_delta', `${update.id}: ${error instanceof Error ? error.message : String(error)}`, update.id);
+        let message = error instanceof Error ? error.message : String(error);
+        if (update.exists && message.includes(' ADDED failed for header ') && message.endsWith(' - already exists')) {
+          // Diagnostic enrichment is best-effort; the native error still blocks closure.
+          try {
+            message += describeAddedCollision(update.id, parseDeltaSpec(await fs.readFile(update.source, 'utf8')),
+              await fs.readFile(update.target, 'utf8'), message);
+          } catch { /* Preserve the original failure when diagnostic inputs are unreadable. */ }
+        }
+        issue('sync_unverifiable_delta', `${update.id}: ${message}`, update.id);
         result.status = 'invalid';
       }
     }
