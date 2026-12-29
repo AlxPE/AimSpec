@@ -25,7 +25,7 @@ export async function archiveReview(root: string, change: string, options: Revie
   if (!binding && !fs.existsSync(path.join(root, 'openspec/extensions/aimspec/manifest.json')) && !inputs.length) return;
   if (binding?.isSymbolicLink()) throw new Error('Restore the regular openspec/aimspec.json binding.');
   const strict = readAimSpecConfig(root).strictArchive === true;
-  if (!strict && !inputs.length) return;
+  if (!strict && !inputs.length && !fs.lstatSync(path.join(root, 'openspec/changes', change, 'prd-review.json'), { throwIfNoEntry: false })) return;
   if (strict) {
     const tasks = await getTaskProgressDetailForChange(path.join(root, 'openspec/changes'), change, root);
     if (tasks.unreadable.length || !tasks.total || tasks.completed !== tasks.total) {

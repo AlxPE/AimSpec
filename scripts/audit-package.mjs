@@ -29,20 +29,36 @@ export function assertPackHooks(manifest) {
   if (hooks.length) throw new Error(`Package audit refuses unreviewed packaging hooks: ${hooks.join(', ')}.`);
 }
 
+export function privacyFindings(name, bytes) {
+  const text = bytes.toString('utf8');
+  const findings = [];
+  if (credentials.some(rule => rule.test(text)) ||
+      /(?:bearer\s+[a-z0-9._-]{24,}|(?:password|api[_-]?key|secret|token)\s*[:=]\s*["'][a-z0-9._-]{24,}["'])/i.test(text)) {
+    findings.push(`${name}: credential pattern; inspect locally`);
+  }
+  const emails = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? [];
+  const safeEmail = email => email === 'git@github.com' || /@(?:example\.(?:com|org|net)|[^@]+\.(?:example|test|invalid))$/.test(email);
+  if (emails.some(email => !safeEmail(email))) findings.push(`${name}: non-example email address; inspect locally`);
+  const homes = text.match(/\/(?:Users|home)\/[^\s/"'`<>]+/g) ?? [];
+  if (homes.some(home => !/\/(?:you|user|example|test)$/.test(home)) ||
+      /[a-z]:\\Users\\[^\s\\]+/i.test(text)) findings.push(`${name}: non-example home path; inspect locally`);
+  if (/\b(?:customer|adopter|private project|private repository|internal host|personal email)\s*[:=]\s*["']?[a-z0-9][a-z0-9_.-]+/i.test(text) ||
+      /\b(?:[a-z0-9-]+\.)+(?:internal|corp|lan)\b/i.test(text)) findings.push(`${name}: private identifier; inspect locally`);
+  return findings;
+}
+
 export function auditEntries(entries, readFile) {
   const findings = [];
   const seen = new Set();
   for (const { path: name } of entries) {
+    if (seen.has(name) || name.split('/').some(part => !part || part === '.' || part === '..')) {
+      findings.push('Duplicate or unsafe package path');
+      continue;
+    }
     seen.add(name);
     const runtime = /^dist\/(?!.*(?:^|\/)__tests__\/).*\.(?:js|d\.ts)$/.test(name) && !/\.test\./.test(name);
     if (!assets.has(name) && !runtime) findings.push(`${name}: unexpected package file`);
-    const text = readFile(name).toString('utf8');
-    if (credentials.some(rule => rule.test(text))) findings.push(`${name}: credential pattern; inspect locally`);
-    const emails = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? [];
-    const safeEmail = email => email === 'git@github.com' || /@(?:example\.(?:com|org|net)|[^@]+\.(?:example|test|invalid))$/.test(email);
-    if (emails.some(email => !safeEmail(email))) findings.push(`${name}: non-example email address; inspect locally`);
-    const homes = text.match(/\/(?:Users|home)\/[^\s/"'`<>]+/g) ?? [];
-    if (homes.some(home => !/\/(?:you|user|example|test)$/.test(home))) findings.push(`${name}: non-example home path; inspect locally`);
+    findings.push(...privacyFindings(name, readFile(name)));
   }
   for (const name of ['LICENSE', 'NOTICE', 'UPSTREAM.md', 'bin/aimspec.js', 'dist/aimspec/cli.js', 'extensions/team-workflow/LICENSE', 'extensions/team-workflow/NOTICE']) {
     if (!seen.has(name)) findings.push(`${name}: required release file is missing`);

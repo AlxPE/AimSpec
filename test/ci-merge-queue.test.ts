@@ -70,7 +70,7 @@ describe.runIf(process.platform === 'linux' || process.platform === 'darwin')('A
   const check = (overrides: Record<string, string>) => spawnSync('bash', ['-e', '-c', gate.steps[0].run], {
     env: {
       GITHUB_EVENT_NAME: 'pull_request', RUN: 'full', CHANGES: 'success', TRACKING: 'success',
-      NIX_REQUIRED: 'true', NIX: 'success', UPGRADES: 'success', TESTS: 'success', LINT: 'success',
+      WEEKLY_INTEL: 'success', NIX_REQUIRED: 'true', NIX: 'success', UPGRADES: 'success', TESTS: 'success', LINT: 'success',
       ...overrides,
     },
   }).status;
@@ -83,6 +83,8 @@ describe.runIf(process.platform === 'linux' || process.platform === 'darwin')('A
     expect(check({ NIX: 'skipped', NIX_REQUIRED: 'false' })).toBe(0);
     expect(check({ TRACKING: 'failure' })).toBe(1);
     expect(check({ GITHUB_EVENT_NAME: 'schedule', TRACKING: 'skipped' })).toBe(0);
+    expect(check({ GITHUB_EVENT_NAME: 'schedule', TRACKING: 'skipped', WEEKLY_INTEL: 'failure' })).toBe(1);
+    expect(check({ WEEKLY_INTEL: 'skipped' })).toBe(0);
   });
 
   it('still requires release tracking when the queue reuses checks', () => {

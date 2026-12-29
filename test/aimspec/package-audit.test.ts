@@ -21,7 +21,7 @@ describe('release package privacy boundary', () => {
     }
   });
   it('reports private content without exposing the matched value', () => {
-    const synthetic = ['ghp_' + 'z'.repeat(36), '/Users/sample-owner/private', 'someone@sample-company.example.org'];
+    const synthetic = ['customer' + ': fictional-tenant', 'https://service.example.' + 'internal', 'C:' + '\\Users' + '\\fictional\\private','ghp_' + 'z'.repeat(36), '/Users/' + 'sample-owner/private', 'someone' + '@sample-company.example.org'];
     for (const value of synthetic) {
       const findings = check({ 'README.md': value });
       expect(findings.length).toBeGreaterThan(0);

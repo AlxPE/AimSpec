@@ -48,3 +48,11 @@ Standing owner instruction: completed AimSpec changes are committed, pushed and 
 - At the end of every change report: repository and MAIN ref; current local and live remote commit IDs; ahead/behind counts; tracked and untracked working-tree status; task commit(s), pull request and merged/pushed state; actual tests/checks and any failures, skips or reused evidence; unresolved task work and explicitly excluded local/private artifacts.
 - Never claim all work is committed, merged, pushed or verified from a clean working tree alone. Verify each claim against the live authorized repository. Keep local commit, pushed branch, merged change and published release distinct. Disclose incomplete work immediately and retain failed checks.
 - Scope this inspection to AimSpec. Do not inspect or modify another project merely to produce this handoff. Large/private local evidence archives remain under support/ and are explicitly disclosed as excluded from Git; maintain a sanitized versioned summary.
+
+## Release gate
+
+Use the native OpenSpec change and its verification evidence. Keep framework self-adoption deferred. Confirm the live fork with explicit repository arguments. Use patch releases for compatible fixes, minor releases for new capabilities and document breaking changes and migrations before shipping. Retain the previous published tag and package digest in the compatibility matrix.
+
+After a clean build and full CI, pack with `npm pack --ignore-scripts --pack-destination <run-directory>`. Run `node scripts/release-gate.mjs <tarball> <previous-tag>`. Resolve any failure before proceeding. Independently inspect the source diff and exact tarball for private content, including examples and generated assets. Keep review evidence in the dated support run. Pattern checks alone cannot establish privacy.
+
+On clean merged MAIN with green CI, use `node scripts/publish-release.mjs <tarball> <previous-tag> <reviewed-sha256> <review-reference>`. Verify the remote tag, download the release and compare hashes. Repeat clean install and upgrade checks. Record the result and retain exact package identity. Never replace a published asset.

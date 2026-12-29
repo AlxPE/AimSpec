@@ -259,7 +259,7 @@ export class InitCommand {
     }
     const deferredLegacyCleanup = integrationsOnly ? null : await this.handleLegacyCleanup(projectPath, extendMode);
     migrateLegacyToolDirs(projectPath);
-    if (extendMode) migrateIfNeeded(projectPath, getAvailableTools(projectPath));
+    if (extendMode && process.env.AIMSPEC_MODE !== '1') migrateIfNeeded(projectPath, getAvailableTools(projectPath));
     if (!extendMode && this.canPromptInteractively()) {
       const { showWelcomeScreen } = await import('../ui/welcome-screen.js');
       await showWelcomeScreen(this.getActiveWorkflows(), { animate: this.animation });
@@ -706,7 +706,8 @@ export class InitCommand {
    */
   private async handleLegacyCleanup(projectPath: string, extendMode: boolean): Promise<DeferredLegacyCleanup | null> {
     // Detect legacy artifacts
-    const detection = await detectLegacyArtifacts(projectPath);
+    const detected = await detectLegacyArtifacts(projectPath);
+    const detection = process.env.AIMSPEC_MODE === '1' ? omitGlobalLegacyPromptFiles(detected) : detected;
 
     if (!detection.hasLegacyArtifacts) {
       return null; // No legacy artifacts found

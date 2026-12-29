@@ -29,6 +29,7 @@ jobs:
       - run: pnpm test
       - run: pnpm audit:package
       - run: npm pack --ignore-scripts
+      - run: node scripts/release-gate.mjs alxpe-aimspec-*.tgz aimspec-v0.2.0
   windows-paths:
     runs-on: windows-latest
     steps:

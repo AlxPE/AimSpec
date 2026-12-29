@@ -1,3 +1,4 @@
+import { checkSkillOwnership } from './skill-ownership.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { projectFiles, reviewHelper } from './review.js';
@@ -35,17 +36,39 @@ export async function runAimSpec(argv = process.argv) {
     if (!['init', 'update'].includes(command.name())) return;
     const target = path.resolve(command.args[0] ?? '.');
     if (!fs.existsSync(target)) return; // Upstream reports invalid/nonexistent targets.
+    if (command.name() === 'init' && (command.opts().scope ?? process.env.OPENSPEC_SKILLS_SCOPE) === 'global') {
+      throw new Error('Use project scope for AimSpec installation.');
+    }
+    checkSkillOwnership(target, program.version()!);
+    const { detectLegacyArtifacts, hasRepoLocalLegacyRemovals, legacyCleanupDeletesOnlyReleasedOutput } =
+      await import('../core/legacy-cleanup.js');
+    const legacy = await detectLegacyArtifacts(target);
+    if (hasRepoLocalLegacyRemovals(legacy) && !await legacyCleanupDeletesOnlyReleasedOutput(target, legacy)) {
+      const paths = [...legacy.configFilesToUpdate, ...legacy.slashCommandDirs, ...legacy.slashCommandFiles];
+      if (legacy.hasOpenspecAgents) paths.push('openspec/AGENTS.md');
+      throw new Error('Legacy ownership conflict: ' + paths.join(', ') +
+        '. Preserve your instructions, reconcile the legacy files and retry.');
+    }
+    if (command.name() === 'update' && !command.opts().dryRun) {
+      const { UpdateCommand } = await import('../core/update.js');
+      const plan = await new UpdateCommand({ dryRun: true, force: command.opts().force }).plan(target);
+      if (plan.failures.length) throw new Error('Update preflight failed: ' + plan.failures.map(item => item.error).join('; '));
+      if (plan.changes.some(item => item.path.startsWith('~/') || path.isAbsolute(item.path) ||
+          item.path.startsWith('../') || item.action === 'delete')) {
+        throw new Error('Update would remove files or change external state. Inspect the dry run and reconcile those files before retrying.');
+      }
+    }
     const configFile = ['config.yaml', 'config.yml'].map(name => path.join(target, 'openspec', name)).find(name => fs.existsSync(name));
     if (configFile) {
       const selected = await resolveOpenSpecRoot({startPath:target});
       if (selected.path !== canonicalDirectory(target)) return; // Never mutate a store implicitly.
     }
-    installAimSpec(target, {dryRun:true});
+    installAimSpec(target, {dryRun:true, version: program.version()});
   });
   program.command('setup').description('Install AimSpec policies into an existing selected project/store')
     .option('--store <id>', 'Selected OpenSpec store').option('--dry-run', 'Show planned changes without writing').option('--json', 'Output JSON')
     .action(async (options: {store?:string;dryRun?:boolean;json?:boolean}) => {
-      const result = installAimSpec(await selectedRoot(options.store), {dryRun:options.dryRun});
+      const result = installAimSpec(await selectedRoot(options.store), {dryRun:options.dryRun, version: program.version()});
       console.log(options.json ? JSON.stringify(result, null, 2) : `AimSpec setup: ${result.changed.length} file(s) ${options.dryRun ? 'would change' : 'updated'}.`);
     });
   program.command('configure').description('Bind existing PRDs in the selected project')
@@ -122,7 +145,9 @@ export async function runAimSpec(argv = process.argv) {
       report('AimSpec store bindings were preserved. Run aimspec setup --store <id>, then aimspec configure --store <id> --prd <path> to configure the selected store explicitly.');
       return;
     }
-    const result = installAimSpec(root.path, {dryRun:Boolean(command.opts().dryRun)});
+    const result = installAimSpec(root.path, {dryRun:Boolean(command.opts().dryRun), version: program.version()});
+    if (command.opts().json) return;
+    report(`AimSpec ${result.previousVersion ?? 'new'} → ${result.targetVersion}. ${result.preserved.length} managed or binding files preserved.`);
     report(`AimSpec workflow: ${result.changed.length} file(s) ${command.opts().dryRun ? 'would change' : 'updated'}; project bindings preserved.`);
     report('Select existing PRDs with: aimspec configure --prd <project-relative-path>');
   });

@@ -2,7 +2,7 @@
 
 AimSpec extends OpenSpec with PRD reconciliation and configurable specialist support.
 
-An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. Source preview **0.2.1 (unreleased)**. The tagged release installation example below uses **0.2.0**; it does not install this unreleased source build.
+An independent MIT-licensed fork of [OpenSpec](https://github.com/Fission-AI/OpenSpec), based on v2.4.1 by FISSION AI INC and the OpenSpec contributors. This checkout targets **0.2.1**. Check the GitHub release and its published digest before installing.
 
 ## Why AimSpec
 
@@ -58,13 +58,13 @@ In Codex, prefix a skill name with `$`. **Core** skills are installed by default
 
 ## Manual CLI installation
 
-Use this if you prefer terminal setup, or let your agent run it. Requires **Node.js 22.20.0+**. This example installs the tagged **0.2.0** package. To test the current **0.2.1** source, build and pack this checkout using the maintainer instructions; no 0.2.1 release is implied.
+Use this if you prefer terminal setup, or let your agent run it. Requires **Node.js 22.20.0+**. The example uses the 0.2.1 tag. For existing projects see the [upgrade procedure](docs/aimspec.md).
 
 ```sh
-npm install --global https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.2.0/alxpe-aimspec-0.2.0.tgz
 cd your-project
-aimspec init --tools codex --scope project
-aimspec configure --prd docs/PRD.md
+npm install --save-dev --save-exact --ignore-scripts https://github.com/AlxPE/AimSpec/releases/download/aimspec-v0.2.1/alxpe-aimspec-0.2.1.tgz
+npx --no-install aimspec init --tools codex --scope project
+npx --no-install aimspec configure --prd docs/PRD.md
 ```
 
 The PRD path must point to an existing project document. Select another supported assistant with `--tools`.

@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
 import os from 'os';
+import { settleFixture } from '../helpers/stable-fixture.js';
 import { runCLI } from '../helpers/run-cli.js';
 
 /**
@@ -62,7 +63,10 @@ async function seededProject() {
     XDG_DATA_HOME: path.join(home, '.local', 'share'),
     OPENSPEC_NO_ANIMATION: '1',
   };
-  const cli = (args: string[]) => runCLI(args, { cwd: project, env, timeoutMs: 60_000 });
+  const cli = async (args: string[]) => {
+    if (args[0] === 'archive') await settleFixture(project);
+    return runCLI(args, { cwd: project, env, timeoutMs: 60_000 });
+  };
 
   expect((await cli(['init', '--tools', 'claude'])).exitCode).toBe(0);
   expect((await cli(['new', 'change', 'seed'])).exitCode).toBe(0);
@@ -96,7 +100,7 @@ describe('archive with a closed REMOVED heading', () => {
     const p = await seededProject();
     await p.writeDelta('## REMOVED Requirements\n### Requirement: Late Fees\n**Reason**: no longer charged\n');
     const result = await p.cli(['archive', 'edit', '--yes']);
-    expect(result.exitCode).toBe(0);
+    expect(result.exitCode, result.stderr + result.stdout).toBe(0);
     expect(await p.headers()).toEqual(['Invoice Generation']);
   }, TIMEOUT);
 
@@ -104,7 +108,7 @@ describe('archive with a closed REMOVED heading', () => {
     const p = await seededProject();
     await p.writeDelta('## REMOVED Requirements\n### Requirement: Late Fees ###\n**Reason**: no longer charged\n');
     const result = await p.cli(['archive', 'edit', '--yes']);
-    expect(result.exitCode).toBe(0);
+    expect(result.exitCode, result.stderr + result.stdout).toBe(0);
     expect(result.stdout + result.stderr).not.toContain('treating it as already removed');
     expect(await p.headers()).toEqual(['Invoice Generation']);
   }, TIMEOUT);

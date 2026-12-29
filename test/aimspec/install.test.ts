@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -59,7 +59,8 @@ describe('AimSpec project extension installer', () => {
   it('preserves existing project rules, comments, lifecycle behavior and bindings', () => {
     const f = fixture();
     f.write('openspec/config.yaml', '# Keep team comment\nschema: custom\ncontext: Existing team instruction.\nrules:\n  tasks: [Run acceptance checks]\nlifecycle:\n  actions:\n    team-check:\n      instructions: Keep this action.\n  triggers:\n    - on: change.apply.before\n      action: team-check\n      mode: suggest\n');
-    const binding = '{"version":1,"prd":{"documents":["requirements/product.md"]},"specialists":{"enabled":false},"teamOption":"keep"}\n';
+    f.write('requirements/product.md', '# Product');
+    const binding = '{"version":1,"prd":{"documents":["requirements/product.md"],"policy":"openspec/extensions/aimspec/prd/policy.md"},"specialists":{"enabled":false,"roles":{}},"teamOption":"keep"}\n';
     f.write('openspec/aimspec.json', binding);
     const result = installAimSpec(f.root);
     const text = f.read('openspec/config.yaml');
@@ -168,6 +169,43 @@ describe('AimSpec project extension installer', () => {
     const conflicting = f.snapshot();
     expect(() => installAimSpec(f.root)).toThrow(/trigger conflicts/);
     expect(f.snapshot()).toEqual(conflicting);
+  });
+
+  it('resumes after an interrupted config replacement without losing the original bytes', () => {
+    const f = fixture();
+    const config = 'openspec/config.yaml';
+    const prior = 'schema: spec-driven\ncontext: Custom instructions.\n';
+    f.write(config, prior);
+    const target = path.join(fs.realpathSync(f.root), config);
+    const rename = fs.renameSync;
+    const spy = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (to === target) throw Object.assign(new Error('Read-only target'), { code: 'EACCES' });
+      rename(from, to);
+    });
+    try {
+      expect(() => installAimSpec(f.root, { version: '0.2.1' })).toThrow('Read-only target');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(f.read(config)).toBe(prior);
+    expect(Object.keys(f.snapshot()).some(file => file.endsWith('.tmp'))).toBe(false);
+    installAimSpec(f.root, { version: '0.2.1' });
+    expect(parse(f.read(config)).context).toContain('Custom instructions.');
+    expect(installAimSpec(f.root, { version: '0.2.1' }).changed).toEqual([]);
+  });
+
+  it('protects missing bindings, missing documents and unsupported downgrades', () => {
+    const f = fixture();
+    installAimSpec(f.root, { version: '0.2.1' });
+    const binding = JSON.parse(f.read('openspec/aimspec.json'));
+    binding.prd.documents = ['missing.md'];
+    f.write('openspec/aimspec.json', JSON.stringify(binding));
+    const before = f.snapshot();
+    expect(() => installAimSpec(f.root)).toThrow(/missing.md/);
+    expect(() => installAimSpec(f.root, { version: '0.2.0' })).toThrow(/Downgrade/);
+    expect(f.snapshot()).toEqual(before);
+    fs.unlinkSync(path.join(f.root, 'openspec/aimspec.json'));
+    expect(() => installAimSpec(f.root)).toThrow(/Restore the original binding/);
   });
 
   it('rejects malformed project config and bindings before mutation', () => {

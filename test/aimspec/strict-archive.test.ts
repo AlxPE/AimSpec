@@ -122,6 +122,15 @@ describe('AimSpec strict archive', () => {
     f.run([...archive, '--skip-specs']);
   });
 
+  it('honors an explicit blocked review in standard mode', () => {
+    const f = fixture();
+    const binding = JSON.parse(fs.readFileSync(f.config, 'utf8'));
+    fs.writeFileSync(f.config, JSON.stringify({ ...binding, strictArchive: false }));
+    fs.writeFileSync(f.assessment, JSON.stringify({ ...review, consistency: 'blocked' }));
+    expect(f.run(archive, false)).toContain('archive_review_required');
+    expect(fs.existsSync(f.dir)).toBe(true);
+  });
+
   it('checks explicitly chosen live files at record, review and archive without copying source', () => {
     const f = fixture(true);
     const flags = ['--store', 'studio', '--project-input', 'source.js'];

@@ -160,7 +160,7 @@ export function generateSkillContent(
 
   return `---
 name: ${template.name}
-description: ${template.description}
+description: ${template.description.replace('openspec update CLI', aimSpecReferences('openspec update CLI'))}
 allowed-tools: ${aimSpecReferences(OPENSPEC_CLI_ALLOWED_TOOLS)}
 license: ${template.license || 'MIT'}
 compatibility: ${aimSpecReferences(template.compatibility || 'Requires openspec CLI.')}

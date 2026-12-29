@@ -31,7 +31,7 @@ For relevant UI/copy bugs, use focused rendered/DOM regressions and essential re
 
 Fresh AimSpec bindings set `"strictArchive": true` in `openspec/aimspec.json`. Updates preserve existing bindings. A missing key on an older binding means standard mode. Set the boolean to `false` to opt out. Reassess active reviews after changing policy. No change to archived history is required.
 
-Generated single and bulk archive guidance checks strict mode before offering task-warning confirmation. Strict zero-task or incomplete-task changes remain active; user confirmation cannot waive them. Review recording captures identity and can succeed before task completion, but that receipt does not establish archive readiness. Finish the checklist, reassess the review and record it again before strict closure. Standard mode retains its confirmation behavior.
+Generated single and bulk archive guidance checks strict mode before offering task-warning confirmation. Strict zero-task or incomplete-task changes remain active; user confirmation cannot waive them. Review recording captures identity and can succeed before task completion, but that receipt does not establish archive readiness. Finish the checklist, reassess the review and record it again before strict closure. Standard mode retains task confirmation and optional reviews. A present assessment must be valid and current in either mode. A blocked assessment keeps the change open.
 
 Strict archive requires a nonempty completed tracked checklist and a current review with consistency passed or fixed, clarification resolved or unnecessary, and an executed passing check. Add this entry to the existing `prd-review.json` before recording it.
 
@@ -51,7 +51,7 @@ Neither `--yes` nor `--no-validate` waives synchronization. A valid documentatio
 
 Generated AimSpec single/bulk archive integrations finish through the guarded command instead of a raw move. They stop on failed dependent operations and must not report completion from the last successful shell command after an earlier failure. In a batch, sync/archive each change in the authorized order; excluded but unapplied deltas cannot be silently treated as complete. Resolve authorized scope or leave that change active.
 
-The CLI checks its actual current archive destination/collision; report its returned name/path. Arbitrary manual filesystem moves can bypass executable checks. Refresh existing project integrations using the normal `aimspec update --force` flow; bindings and edited-file conflict protection remain intact.
+The CLI checks its actual current archive destination/collision; report its returned name/path. Arbitrary manual filesystem moves can bypass executable checks. Use the project upgrade procedure below. For a new capability, replace the native TBD Purpose in the accepted specification before strict validation.
 
 ## PRD bindings
 
@@ -122,7 +122,13 @@ Selection returns instructions and paths. The agent must read and actually use t
 
 ## Updates and existing projects
 
-Install the next AimSpec release, then run `aimspec update --force` in each project. `--force` makes upstream skill refresh non-interactive; AimSpec still refuses conflicting edits to its managed policies/context/actions/triggers. Its installer preflights before upstream init/update and writes its bundle after success. Repeated setup is idempotent. Unrelated YAML, project bindings and user skill files are preserved. For deliberately edited managed files, retain your edits and resolve the reported conflict before retrying; no silent overwrite option is provided.
+Pin the tagged GitHub tarball in the project and verify its SHA256. Keep the original dependency lockfile and a recoverable project checkpoint. Supported project-scope paths to 0.2.1 are 0.1.0, 0.1.1, 0.1.2 and 0.2.0, directly or sequentially. Use the project’s local executable.
+
+1. Run `aimspec version` and `aimspec update --dry-run --json`. Review native changes and the workflow section. Older manifests report an unrecorded version. Confirm the previous dependency from the lockfile.
+2. Run `aimspec update` and repeat the preview. Expect no further project changes. Inspect the diff, run `aimspec doctor` and `aimspec validate --all --strict`. For a separate store use `aimspec setup --store <id> --dry-run` and then the same command without the preview flag.
+3. Keep the binding and user-authored records. The schema stays at 1. The installation manifest records the target version and managed hashes. A changed policy can make prior receipts stale. Reassess affected work before recording a new review. Preserve historical evidence.
+
+A conflict means stop and inspect the reported file. If an older instruction block was edited, preserve its contents and reconcile it manually before retrying. Forced updates also honor this ownership check. Retain custom content outside generated folders, restore the original generated files from your checkpoint and retry. Restore missing bindings or documents from their authoritative copy. A recognized partial bundle can resume by repeating the command. For damaged files, permission failures or interrupted native skill replacement, inspect the diff and restore affected managed paths first. Use the matching backup and lockfile for rollback. Global skills and arbitrary custom templates require separate handling.
 
 The normal upstream CLI also supports tool/global skill configuration. AimSpec defaults to project scope for team reproducibility. Do not use the official upstream self-upgrader for this fork; install the next AimSpec release from its GitHub release page. Shell-completion generation/installation and upstream feedback submission are disabled in this preview because those inherited commands target the official executable/repository. Report issues in the AimSpec repository. Some inherited diagnostics still use OpenSpec terminology; the supported quick-start and generated JSON/skill instructions use the AimSpec executable.
 

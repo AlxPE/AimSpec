@@ -1,0 +1,3 @@
+One PR job runs the entire macOS suite. Use the Intel pool first and the standard pool on the first retry. The weekly run uses both pools. The longer job timeout accommodates both former shards. Keep every test and the existing fail-closed summary. A capacity failure can retry, while a test failure requires investigation.
+
+The first aggregate test exposed a missing weekly result in its synthetic environment. Added that result and checked both weekly failure and PR skip paths. All 78 CI tests passed. The current candidate has a successful full local macOS Node 22.20.0 run with 5436 passing tests and 19 opt-in tests covered separately in hosted CI. Hosted execution remains required.

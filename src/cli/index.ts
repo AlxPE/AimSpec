@@ -371,7 +371,16 @@ program
           force: options?.force,
           dryRun: true,
         }).plan(targetPath);
-        console.log(options?.json ? JSON.stringify(plan, null, 2) : formatUpdatePlan(plan));
+        let workflow;
+        if (process.env.AIMSPEC_MODE === '1') {
+          const { canonicalDirectory, resolveOpenSpecRoot } = await import('../core/root-selection.js');
+          const root = await resolveOpenSpecRoot({ startPath: targetPath });
+          if (root.path === canonicalDirectory(targetPath)) {
+            workflow = (await import('../aimspec/install.js')).installAimSpec(targetPath, { dryRun: true, version });
+          }
+        }
+        console.log(options?.json ? JSON.stringify({ ...plan, workflow }, null, 2)
+          : formatUpdatePlan(plan) + (workflow ? '\nAimSpec: ' + JSON.stringify(workflow) : ''));
         return;
       }
 

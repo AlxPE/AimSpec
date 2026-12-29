@@ -1,3 +1,4 @@
+import { workflowExecutable } from '../aimspec/references.js';
 /**
  * Update Command
  *
@@ -250,7 +251,7 @@ export class UpdateCommand {
         findLegacyToolMigrations(resolvedProjectPath).length > 0);
     const offersSwitch = hasProjectSkills && !savedProjectScope;
     const offersSetup = hasProject && !keepsOwnSkills && !this.hasGlobalSkills && process.env.OPENSPEC_SKILLS_SCOPE !== 'project';
-    if (offersSwitch && this.shouldPrompt()) {
+    if (process.env.AIMSPEC_MODE !== '1' && offersSwitch && this.shouldPrompt()) {
       const { select, confirm } = await import('@inquirer/prompts');
       const scope = await select({
         message: 'Where should OpenSpec keep this project’s skills?',
@@ -279,6 +280,11 @@ export class UpdateCommand {
         await new InitCommand({ scope: 'global' }).execute(resolvedProjectPath);
         return;
       }
+    }
+    if (process.env.AIMSPEC_MODE === '1') {
+      if (!hasProject) throw new Error('Run aimspec update in an initialized project.');
+      await this.updateProject(projectPath);
+      return;
     }
     if (keepsOwnSkills || !this.hasGlobalSkills) {
       await this.updateProject(projectPath);
@@ -413,7 +419,7 @@ export class UpdateCommand {
 
     // 1. Check openspec directory exists
     if (!await FileSystemUtils.directoryExists(openspecPath)) {
-      throw new Error(`No OpenSpec directory found. Run 'openspec init' first.`);
+      throw new Error(`No OpenSpec directory found. Run '${workflowExecutable()} init' first.`);
     }
 
     // 2. Migrate OpenSpec-managed skills left in renamed tool directories
@@ -438,7 +444,7 @@ export class UpdateCommand {
 
     // Use detected tool directories to preserve existing opsx skills/commands.
     const detectedTools = getAvailableTools(resolvedProjectPath, this.view);
-    if (!this.dryRun) {
+    if (!this.dryRun && process.env.AIMSPEC_MODE !== '1') {
       migrateIfNeededShared(resolvedProjectPath, detectedTools);
     }
 
@@ -447,11 +453,11 @@ export class UpdateCommand {
     //    the config that save would leave — otherwise the preview would plan
     //    for a different profile than the real update acts on.
     let globalConfig = getGlobalConfig();
-    if (this.recorder) {
+    if (this.recorder || process.env.AIMSPEC_MODE === '1') {
       const migration = computeProfileMigration(resolvedProjectPath, detectedTools, this.view);
       if (migration) {
         globalConfig = applyProfileMigration(migration);
-        await this.recorder.writeFile(
+        if (process.env.AIMSPEC_MODE !== '1') await this.recorder!.writeFile(
           getGlobalConfigPath(),
           serializeGlobalConfig(globalConfig),
           'openspec'
@@ -515,7 +521,7 @@ export class UpdateCommand {
             )
           );
           this.log(
-            chalk.dim(`Re-run "openspec update" and accept the move to ${migration.to}/ to resume updates.`)
+            chalk.dim(`Re-run "${workflowExecutable()} update" and accept the move to ${migration.to}/ to resume updates.`)
           );
         }
         return;
@@ -523,7 +529,7 @@ export class UpdateCommand {
       await this.syncCopilotCloudFiles(resolvedProjectPath, configuredAndNewTools);
       if (this.hasGlobalSkills) return;
       this.log(chalk.yellow('No configured tools found.'));
-      this.log(chalk.dim('Run "openspec init" to set up tools.'));
+      this.log(chalk.dim(`Run "${workflowExecutable()} init" to set up tools.`));
       return;
     }
 
@@ -929,7 +935,7 @@ export class UpdateCommand {
         } else if (isInteractive()) {
           this.log(
             chalk.dim(
-              "GitHub Copilot cloud coding-agent files are available (opt-in). Enable with 'openspec init --copilot-cloud'."
+              `GitHub Copilot cloud coding-agent files are available (opt-in). Enable with '${workflowExecutable()} init --copilot-cloud'.`
             )
           );
         }
@@ -1139,7 +1145,7 @@ export class UpdateCommand {
       this.log();
       this.log(
         chalk.yellow(
-          `Detected new ${toolNoun}: ${newToolNames.join(', ')}. Run 'openspec init' to add ${pronoun}.`
+          `Detected new ${toolNoun}: ${newToolNames.join(', ')}. Run '${workflowExecutable()} init' to add ${pronoun}.`
         )
       );
     }
@@ -1184,7 +1190,7 @@ export class UpdateCommand {
     const extraWorkflows = installedWorkflows.filter((w) => !profileSet.has(w));
 
     if (extraWorkflows.length > 0) {
-      this.log(chalk.dim(`Note: ${extraWorkflows.length} extra ${extraWorkflows.length === 1 ? 'workflow' : 'workflows'} not in profile (use \`openspec config profile\` to manage)`));
+      this.log(chalk.dim(`Note: ${extraWorkflows.length} extra ${extraWorkflows.length === 1 ? 'workflow' : 'workflows'} not in profile (use \`${workflowExecutable()} config profile\` to manage)`));
       return true;
     }
     return false;
@@ -1210,7 +1216,7 @@ export class UpdateCommand {
     const label = missing.length === 1 ? 'workflow' : 'workflows';
     const pronoun = missing.length === 1 ? 'it' : 'them';
     this.log(chalk.dim(`Note: Your custom profile is missing ${missing.length} core ${label}: ${missing.join(', ')}`));
-    this.log(chalk.dim(`Run \`openspec config profile\` to add ${pronoun}, or \`openspec config profile core\` to use the core set.`));
+    this.log(chalk.dim(`Run \`${workflowExecutable()} config profile\` to add ${pronoun}, or \`${workflowExecutable()} config profile core\` to use the core set.`));
     return true;
   }
 
@@ -1327,7 +1333,8 @@ export class UpdateCommand {
     delivery: Delivery
   ): Promise<LegacyUpgradeResult> {
     // Detect legacy artifacts
-    const detection = await detectLegacyArtifacts(projectPath);
+    const detected = await detectLegacyArtifacts(projectPath);
+    const detection = process.env.AIMSPEC_MODE === '1' ? omitGlobalLegacyPromptFiles(detected) : detected;
 
     // Edited prompts are never part of the cleanup, so they are reported on
     // their own: on every --force run, even when nothing is left to remove.

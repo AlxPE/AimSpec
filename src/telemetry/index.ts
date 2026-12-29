@@ -25,10 +25,7 @@ import { isCiEnvironment } from '../utils/ci.js';
 import { getTelemetryConfig, updateTelemetryConfig } from './config.js';
 import { isTelemetryOptedOutByEnv } from './opt-out.js';
 
-// PostHog API key - public key for client-side analytics
-// This is safe to embed as it only allows sending events, not reading data
-const POSTHOG_API_KEY = 'phc_Hthu8YvaIJ9QaFKyTG4TbVwkbd5ktcAFzVTKeMmoW2g';
-// Using reverse proxy to avoid ad blockers and keep traffic on our domain
+// The fork ships no analytics key. Only an explicitly configured upstream client can send.
 const POSTHOG_HOST = 'https://edge.openspec.dev';
 const TELEMETRY_REQUEST_TIMEOUT_MS = 1000;
 
@@ -130,8 +127,10 @@ export async function getOrCreateAnonymousId(): Promise<string> {
  * bounded by the request timeout, never throws, never retries.
  */
 function sendEvent(distinctId: string, event: string, properties: Record<string, unknown>): void {
+  const key = process.env.OPENSPEC_TELEMETRY_KEY;
+  if (!key || process.env.AIMSPEC_MODE === '1') return;
   const body = JSON.stringify({
-    api_key: POSTHOG_API_KEY,
+    api_key: key,
     batch: [
       {
         type: 'capture',
