@@ -40,6 +40,15 @@ export async function runAimSpec(argv = process.argv) {
       throw new Error('Use project scope for AimSpec installation.');
     }
     checkSkillOwnership(target, program.version()!);
+    const { detectLegacyArtifacts, hasRepoLocalLegacyRemovals, legacyCleanupDeletesOnlyReleasedOutput } =
+      await import('../core/legacy-cleanup.js');
+    const legacy = await detectLegacyArtifacts(target);
+    if (hasRepoLocalLegacyRemovals(legacy) && !await legacyCleanupDeletesOnlyReleasedOutput(target, legacy)) {
+      const paths = [...legacy.configFilesToUpdate, ...legacy.slashCommandDirs, ...legacy.slashCommandFiles];
+      if (legacy.hasOpenspecAgents) paths.push('openspec/AGENTS.md');
+      throw new Error('Legacy ownership conflict: ' + paths.join(', ') +
+        '. Preserve your instructions, reconcile the legacy files and retry.');
+    }
     if (command.name() === 'update' && !command.opts().dryRun) {
       const { UpdateCommand } = await import('../core/update.js');
       const plan = await new UpdateCommand({ dryRun: true, force: command.opts().force }).plan(target);

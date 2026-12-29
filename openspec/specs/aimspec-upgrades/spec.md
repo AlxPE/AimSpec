@@ -31,3 +31,10 @@ AimSpec SHALL respect explicit review blockers in every archive mode.
 #### Scenario: Standard archive
 - **WHEN** a standard project has a blocked assessment
 - **THEN** archive refuses the change while a missing optional assessment remains allowed
+
+### Requirement: Legacy instruction ownership
+AimSpec SHALL protect customized project instructions during native setup and updates.
+
+#### Scenario: Customized legacy block
+- **WHEN** an instruction file contains an edited legacy marker block
+- **THEN** initialization, preview and forced update identify the conflict without deleting or rewriting the file

@@ -2,7 +2,7 @@
 
 ## 0.2.1
 
-- Guard project skill replacement, validate existing bindings and preserve customized files. Report version and workflow changes in the update preview.
+- Guard legacy instruction cleanup and project skill replacement, validate existing bindings and preserve customized files. Report version and workflow changes in the update preview.
 - Check recorded assessments in standard mode. Preserve optional reviews and standard task warnings.
 - Test published upgrades and inspect actual distribution bytes before release. Remove the inherited analytics key.
 

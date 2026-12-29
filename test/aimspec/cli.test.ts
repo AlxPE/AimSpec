@@ -254,6 +254,18 @@ describe('real AimSpec executable',()=>{
   fs.writeFileSync(path.join(root,'openspec/extensions/aimspec/prd/policy.md'),'Team edit requiring conflict resolution.');
   const result=run(root,['init','--tools','codex','--scope','project'],false);expect(result.stderr).toContain('conflicts with update');expect(fs.readFileSync(skill,'utf8')).toBe(before);
  });
+ it('protects customized legacy instruction blocks before cleanup',()=>{
+  const root=fixture();
+  const init=['init','--scope','project','--tools','codex'];
+  run(root,init);
+  const file=path.join(root,'AGENTS.md');
+  const text='Keep this.\n<!-- OPENSPEC:START -->\nCustom instructions.\n<!-- OPENSPEC:END -->\n';
+  fs.writeFileSync(file,text);
+  for(const args of [init,['update','--dry-run'],['update','--force']]){
+   expect(run(root,args,false).stderr).toContain('Legacy ownership conflict: AGENTS.md');
+   expect(fs.readFileSync(file,'utf8')).toBe(text);
+  }
+ });
  it('leaves global prompts untouched on forced project updates',()=>{
   const root=fixture();
   const prompt=path.join(root,'.state/isolated/.codex/prompts/openspec-archive.md');
