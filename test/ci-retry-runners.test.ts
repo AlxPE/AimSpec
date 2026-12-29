@@ -114,7 +114,9 @@ describe('CI triggers and privileges', () => {
     const runner = job['runs-on'];
     expect(runner).toContain("matrix.os == 'macos-latest'");
     expect(runner).toContain("github.event_name == 'pull_request'");
-    expect(runner).toContain("github.run_attempt > 1");
+    expect(runner).toContain("github.run_attempt == 2 && matrix.shard == '1/2'");
+    expect(runner).toContain("github.run_attempt != 2 && matrix.shard == '2/2'");
+    expect(entries.filter((e: any) => e.os === 'macos-latest').map((e: any) => e.shard)).toEqual(['1/2', '2/2']);
     expect(runner).toContain("'macos-15-intel' || matrix.os");
   });
 

@@ -1,0 +1,3 @@
+Keep weekly and manual macOS coverage on the standard pool. Split pull request shards across Intel and ARM. Swap the failed shard's pool on the next attempt so a shortage in either pool can recover. Keep the existing verified capacity failure policy, fail-closed summary, worker limits and timeout. Record allocation failures separately from test failures.
+
+The previous PR attempt exhausted retries through a manual fourth try without acquiring the first shard. No tests ran on that missing runner. The second shard already passed on Intel. Nineteen CI contract tests passed on the new routing. Hosted acceptance remains a separate release gate.

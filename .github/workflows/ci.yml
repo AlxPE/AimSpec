@@ -65,11 +65,14 @@ jobs:
 
   test_matrix:
     name: Test (${{ matrix.label }})
-    # Keep ARM coverage on weekly/manual runs. Use GitHub's standard Intel
-    # pool on PRs and on retries when ARM runners could not be allocated.
+    # Split PR shards between hosted pools. A capacity retry switches pools
+    # for the failed shard. Manual and weekly runs retain standard ARM coverage.
     runs-on: >-
       ${{ matrix.os == 'macos-latest' &&
-          (github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.run_attempt > 1)
+          ((github.event_name == 'pull_request' || github.event_name == 'merge_group')
+            && ((github.run_attempt == 2 && matrix.shard == '1/2') ||
+                (github.run_attempt != 2 && matrix.shard == '2/2')) ||
+           (github.event_name != 'pull_request' && github.event_name != 'merge_group' && github.run_attempt == 2))
           && 'macos-15-intel' || matrix.os }}
     timeout-minutes: ${{ matrix.os == 'macos-latest' && 25 || 15 }}
     needs: changes
