@@ -18,6 +18,7 @@ describe('telemetry/index', () => {
 
     // Save original env
     originalEnv = { ...process.env };
+    process.env.OPENSPEC_TELEMETRY_KEY = 'synthetic-test-key';
 
     // Isolate global config to the temp dir via XDG (same path getGlobalConfig uses)
     process.env.XDG_CONFIG_HOME = tempDir;
@@ -275,6 +276,13 @@ describe('telemetry/index', () => {
       await trackCommand('test', '1.0.0');
       await shutdown();
 
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not send without an explicit key', async () => {
+      delete process.env.OPENSPEC_TELEMETRY_KEY;
+      await maybeShowTelemetryNotice();
+      await trackCommand('init', '1.0.0');
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 

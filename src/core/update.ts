@@ -250,7 +250,7 @@ export class UpdateCommand {
         findLegacyToolMigrations(resolvedProjectPath).length > 0);
     const offersSwitch = hasProjectSkills && !savedProjectScope;
     const offersSetup = hasProject && !keepsOwnSkills && !this.hasGlobalSkills && process.env.OPENSPEC_SKILLS_SCOPE !== 'project';
-    if (offersSwitch && this.shouldPrompt()) {
+    if (process.env.AIMSPEC_MODE !== '1' && offersSwitch && this.shouldPrompt()) {
       const { select, confirm } = await import('@inquirer/prompts');
       const scope = await select({
         message: 'Where should OpenSpec keep this project’s skills?',
@@ -279,6 +279,11 @@ export class UpdateCommand {
         await new InitCommand({ scope: 'global' }).execute(resolvedProjectPath);
         return;
       }
+    }
+    if (process.env.AIMSPEC_MODE === '1') {
+      if (!hasProject) throw new Error('Run aimspec update in an initialized project.');
+      await this.updateProject(projectPath);
+      return;
     }
     if (keepsOwnSkills || !this.hasGlobalSkills) {
       await this.updateProject(projectPath);
@@ -438,7 +443,7 @@ export class UpdateCommand {
 
     // Use detected tool directories to preserve existing opsx skills/commands.
     const detectedTools = getAvailableTools(resolvedProjectPath, this.view);
-    if (!this.dryRun) {
+    if (!this.dryRun && process.env.AIMSPEC_MODE !== '1') {
       migrateIfNeededShared(resolvedProjectPath, detectedTools);
     }
 
@@ -447,11 +452,11 @@ export class UpdateCommand {
     //    the config that save would leave — otherwise the preview would plan
     //    for a different profile than the real update acts on.
     let globalConfig = getGlobalConfig();
-    if (this.recorder) {
+    if (this.recorder || process.env.AIMSPEC_MODE === '1') {
       const migration = computeProfileMigration(resolvedProjectPath, detectedTools, this.view);
       if (migration) {
         globalConfig = applyProfileMigration(migration);
-        await this.recorder.writeFile(
+        if (process.env.AIMSPEC_MODE !== '1') await this.recorder!.writeFile(
           getGlobalConfigPath(),
           serializeGlobalConfig(globalConfig),
           'openspec'
@@ -1327,7 +1332,8 @@ export class UpdateCommand {
     delivery: Delivery
   ): Promise<LegacyUpgradeResult> {
     // Detect legacy artifacts
-    const detection = await detectLegacyArtifacts(projectPath);
+    const detected = await detectLegacyArtifacts(projectPath);
+    const detection = process.env.AIMSPEC_MODE === '1' ? omitGlobalLegacyPromptFiles(detected) : detected;
 
     // Edited prompts are never part of the cleanup, so they are reported on
     // their own: on every --force run, even when nothing is left to remove.

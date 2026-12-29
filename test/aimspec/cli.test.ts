@@ -12,7 +12,7 @@ const roots:string[]=[];
 function fixture(){const root=fs.mkdtempSync(path.join(os.tmpdir(),'aimspec-cli-'));roots.push(root);return root;}
 function run(root:string,args:string[],ok=true){
  if(args[0]==='archive')settleFixtureSync(root);
- const r=spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8',timeout:30000,env:{...process.env,NO_COLOR:'1',DO_NOT_TRACK:'1',OPENSPEC_TELEMETRY:'0',XDG_CONFIG_HOME:path.join(root,'.state/config'),XDG_DATA_HOME:path.join(root,'.state/data')}});
+ const r=spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8',timeout:30000,env:{...process.env,HOME:path.join(root,'.state/isolated'),USERPROFILE:path.join(root,'.state/isolated'),NO_COLOR:'1',DO_NOT_TRACK:'1',OPENSPEC_TELEMETRY:'0',XDG_CONFIG_HOME:path.join(root,'.state/config'),XDG_DATA_HOME:path.join(root,'.state/data')}});
  if(ok)expect(r.status,[r.stderr,r.stdout,r.error?.message].filter(Boolean).join('\n')).toBe(0);else expect(r.status).not.toBe(0);return r;
 }
 function standardMode(root:string){
@@ -159,14 +159,19 @@ describe('real AimSpec executable',()=>{
   const change=path.join(root,'openspec/changes/missed-sync');
   const requirement='### Requirement: New behavior\nThe system SHALL expose new behavior.\n\n#### Scenario: Expose behavior\n- **WHEN** requested\n- **THEN** it is visible\n';
   fs.mkdirSync(path.join(change,'specs/demo'),{recursive:true});fs.writeFileSync(path.join(change,'specs/demo/spec.md'),'## ADDED Requirements\n'+requirement);
-  fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic implementation.\n');fs.writeFileSync(path.join(change,'prd-review.json'),'receipt bytes preserved');
+  fs.writeFileSync(path.join(change,'tasks.md'),'- [x] Complete synthetic implementation.\n');fs.writeFileSync(path.join(root,'PRD.md'),'FR-1: New behavior.');
+  run(root,['configure','--prd','PRD.md']);
+  const receiptPath=path.join(change,'prd-review.json');
+  fs.writeFileSync(receiptPath,JSON.stringify({outcome:'no-impact',rationale:'FR-1 already describes the behavior.',sections:['FR-1'],inputs:[],consistency:'passed',clarification:{status:'not-needed',summary:'No ambiguity.'}}));
+  run(root,['review','record','missed-sync']);
+  const receipt=fs.readFileSync(receiptPath,'utf8');
   const before=fs.readFileSync(path.join(change,'specs/demo/spec.md'));
   const diagnostic=JSON.parse(run(root,['sync','check','missed-sync','--json'],false).stdout);expect(diagnostic.status).toBe('pending');
   for(const validation of [[],['--no-validate']]){
    const blocked=JSON.parse(run(root,['archive','missed-sync','--yes','--skip-specs','--json',...validation],false).stdout);
    expect(blocked.status[0].code).toBe('archive_specs_unsynchronized');expect(blocked.status[0].fix).toContain('aimspec sync check');
    expect(fs.existsSync(change)).toBe(true);expect(fs.readFileSync(path.join(change,'specs/demo/spec.md'))).toEqual(before);
-   expect(fs.readFileSync(path.join(change,'prd-review.json'),'utf8')).toBe('receipt bytes preserved');
+   expect(fs.readFileSync(path.join(change,'prd-review.json'),'utf8')).toBe(receipt);
    expect(fs.existsSync(path.join(root,'openspec/specs/demo/spec.md'))).toBe(false);
    expect(fs.existsSync(path.join(root,'openspec/changes/archive'))&&fs.readdirSync(path.join(root,'openspec/changes/archive')).some(name=>name.endsWith('-missed-sync'))).toBe(false);
   }
@@ -245,6 +250,32 @@ describe('real AimSpec executable',()=>{
   const skill=path.join(root,'.agents/skills/openspec-apply-change/SKILL.md');const before=fs.readFileSync(skill,'utf8');
   fs.writeFileSync(path.join(root,'openspec/extensions/aimspec/prd/policy.md'),'Team edit requiring conflict resolution.');
   const result=run(root,['init','--tools','codex','--scope','project'],false);expect(result.stderr).toContain('conflicts with update');expect(fs.readFileSync(skill,'utf8')).toBe(before);
+ });
+ it('leaves global prompts untouched on forced project updates',()=>{
+  const root=fixture();
+  const prompt=path.join(root,'.state/isolated/.codex/prompts/openspec-archive.md');
+  fs.mkdirSync(path.dirname(prompt),{recursive:true});
+  fs.writeFileSync(prompt,'Custom global instructions');
+  run(root,['init','--scope','project','--tools','codex']);
+  run(root,['update','--force']);
+  expect(fs.readFileSync(prompt,'utf8')).toBe('Custom global instructions');
+ });
+ it('refuses customized generated folders before native update or reinitialization',()=>{
+  const root=fixture();
+  const init=['init','--tools','codex','--scope','project'];
+  run(root,init);
+  const folder=path.join(root,'.agents/skills/openspec-archive-change');
+  const custom=path.join(folder,'local.md');
+  fs.writeFileSync(custom,'Keep this file');
+  for(const args of [['update','--force'],['update','--dry-run'],init]){
+   expect(run(root,args,false).stderr).toContain('Skill ownership conflict');
+   expect(fs.readFileSync(custom,'utf8')).toBe('Keep this file');
+  }
+  fs.unlinkSync(custom);
+  const skill=path.join(folder,'SKILL.md');
+  fs.appendFileSync(skill,'Custom instructions');
+  expect(run(root,['update','--force'],false).stderr).toContain('Skill ownership conflict');
+  expect(fs.readFileSync(skill,'utf8')).toContain('Custom instructions');
  });
  it('rejects inherited official-package updates, feedback and completion installation',()=>{
   const root=fixture();

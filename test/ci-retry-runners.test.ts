@@ -108,7 +108,7 @@ describe('CI triggers and privileges', () => {
     expect(entries).toContainEqual(expect.objectContaining({ os: 'windows-latest', node: '24', suite: 'test/aimspec' }));
     expect(job.steps.find((s: any) => s.name === 'Run tests').run).toContain('matrix.suite');
     const pack = job.steps.find((s: any) => s.if === 'matrix.package_check');
-    for (const command of ['node scripts/aimspec-version.mjs', 'pnpm audit:package', 'npm pack --ignore-scripts']) {
+    for (const command of ['node scripts/aimspec-version.mjs', 'pnpm audit:package', 'npm pack --ignore-scripts', 'node scripts/release-gate.mjs']) {
       expect(pack.run).toContain(command);
     }
     const runner = job['runs-on'];

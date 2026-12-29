@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -27,6 +28,11 @@ export function readAimSpecConfig(root: string): AimSpecConfig {
   let config: AimSpecConfig;
   try { config = JSON.parse(fs.readFileSync(localFile(root, BINDING), 'utf8')); }
   catch (error) { throw new Error(`Read ${BINDING} after aimspec init: ${(error as Error).message}`); }
+  return validateBinding(root, config);
+}
+
+export function validateBinding(root: string, config: AimSpecConfig, stagedPolicy?: string): AimSpecConfig {
+  if (!config || typeof config !== 'object') throw new Error('Invalid AimSpec binding configuration.');
   if (config.strictArchive !== undefined && typeof config.strictArchive !== 'boolean') {
     throw new Error('Set strictArchive to true or false in openspec/aimspec.json.');
   }
@@ -36,7 +42,7 @@ export function readAimSpecConfig(root: string): AimSpecConfig {
       !config.specialists.roles || typeof config.specialists.roles !== 'object' || Array.isArray(config.specialists.roles)) {
     throw new Error('Invalid AimSpec binding configuration; see docs/aimspec.md.');
   }
-  localFile(root, config.prd.policy);
+  if (config.prd.policy !== stagedPolicy) localFile(root, config.prd.policy);
   for (const [id, role] of Object.entries(config.specialists.roles)) {
     if (!/^[a-z][a-z0-9-]*$/.test(id) || !role || typeof role !== 'object' || Array.isArray(role) ||
         (role.skill !== undefined && role.skill !== null && typeof role.skill !== 'string') ||
@@ -53,6 +59,7 @@ export function readAimSpecConfig(root: string): AimSpecConfig {
 }
 
 export function configurePrds(root: string, documents: string[]): AimSpecConfig {
+  const before = fs.readFileSync(localFile(root, BINDING), 'utf8');
   const config = readAimSpecConfig(root);
   if (!documents.length || new Set(documents).size !== documents.length) throw new Error('Select one or more distinct existing PRD paths.');
   for (const doc of documents) localFile(root, doc);
@@ -60,6 +67,27 @@ export function configurePrds(root: string, documents: string[]): AimSpecConfig 
   const stat = fs.lstatSync(file);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) throw new Error('Binding must be a single-link regular file.');
   config.prd.documents = documents;
-  fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
+  replaceFile(file, JSON.stringify(config, null, 2) + '\n', before);
   return config;
+}
+
+/** Keep the old file readable until its complete replacement is ready. */
+export function replaceFile(file: string, content: string, before: string | undefined) {
+  const temporary = path.join(path.dirname(file), `.aimspec-${randomUUID()}.tmp`);
+  const mode = before === undefined ? 0o644 : fs.statSync(file).mode & 0o777;
+  const fd = fs.openSync(temporary, 'wx', mode);
+  try {
+    try {
+      fs.writeFileSync(fd, content);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined;
+    if (current !== before) throw new Error(`Concurrent edit: ${file}. Inspect the file and retry.`);
+    fs.renameSync(temporary, file);
+    if (fs.readFileSync(file, 'utf8') !== content) throw new Error(`Verification failed: ${file}. Inspect and restore from backup.`);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
 }

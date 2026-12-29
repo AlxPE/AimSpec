@@ -149,6 +149,7 @@ describe('an unparseable global config', () => {
   describe('telemetry', () => {
     // Fresh modules per test: telemetry caches the anonymous id it minted.
     beforeEach(() => {
+      vi.stubEnv("OPENSPEC_TELEMETRY_KEY", "synthetic-test-key");
       vi.resetModules();
     });
 

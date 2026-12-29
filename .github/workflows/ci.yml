@@ -189,6 +189,7 @@ jobs:
           node scripts/aimspec-version.mjs
           pnpm audit:package
           npm pack --ignore-scripts
+          node scripts/release-gate.mjs alxpe-aimspec-*.tgz aimspec-v0.2.0
 
   # Documentation-only changes skip the CLI tests above and run just the tests
   # that read the docs. Name a new docs-reading test here

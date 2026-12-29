@@ -1,3 +1,4 @@
+import { localFile, replaceFile, validateBinding, type AimSpecConfig } from './configuration.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -18,6 +19,7 @@ const fail = (message: string): never => { throw new Error(`AimSpec installation
 
 interface Manifest {
   version: 1;
+  installedVersion?: string;
   files: Record<string, string>;
   contextHash: string;
   actionHashes: Record<string, string>;
@@ -82,6 +84,8 @@ function parseManifest(text: string | undefined): Manifest | undefined {
   if (!object(value) || value.version !== 1 || !object(value.files) ||
       !object(value.actionHashes) || typeof value.contextHash !== 'string') fail('Invalid installed manifest');
   const manifest = value as Record<string, unknown>;
+  if (manifest.installedVersion !== undefined && (typeof manifest.installedVersion !== 'string' ||
+      !/^0\.\d+\.\d+$/.test(manifest.installedVersion))) fail('Unsupported installed version');
   const files = manifest.files as Record<string, unknown>;
   const actionHashes = manifest.actionHashes as Record<string, unknown>;
   for (const entry of [...Object.values(files), ...Object.values(actionHashes), manifest.contextHash]) {
@@ -99,7 +103,7 @@ function parseManifest(text: string | undefined): Manifest | undefined {
 }
 
 /** Install the reusable bundle only; product requirements are never generated. */
-export function installAimSpec(root: string, options: { dryRun?: boolean } = {}): { changed: string[]; preserved: string[] } {
+export function installAimSpec(root: string, options: { dryRun?: boolean; version?: string } = {}) {
   const supplied = path.resolve(root);
   if (!fs.existsSync(supplied) || fs.lstatSync(supplied).isSymbolicLink() || !fs.statSync(supplied).isDirectory()) {
     fail('Project root must be an existing real directory');
@@ -121,6 +125,11 @@ export function installAimSpec(root: string, options: { dryRun?: boolean } = {})
   }
   const manifestName = `${installed}/manifest.json`;
   const previous = parseManifest(read(root, manifestName));
+  const targetVersion = options.version ?? previous?.installedVersion;
+  if (previous?.installedVersion && targetVersion &&
+      previous.installedVersion.localeCompare(targetVersion, 'en', { numeric: true }) > 0) {
+    fail('Downgrade refused. Restore the matching CLI or a complete project backup.');
+  }
   const writes = new Map<string, { content: string; before: string | undefined }>();
   const preserved = new Set<string>();
   function plan(name: string, content: string) {
@@ -157,8 +166,11 @@ export function installAimSpec(root: string, options: { dryRun?: boolean } = {})
     try { value = JSON.parse(existingBinding); } catch { fail('Invalid openspec/aimspec.json'); }
     if (!object(value) || value.version !== 1) fail('Unsupported openspec/aimspec.json version');
     if (object(value) && value.strictArchive !== undefined && typeof value.strictArchive !== 'boolean') fail('strictArchive must be true or false.');
+    const binding = validateBinding(root, value as unknown as AimSpecConfig, `${installed}/prd/policy.md`);
+    for (const document of binding.prd.documents) localFile(root, document);
     preserved.add(bindingName);
   } else {
+    if (previous) fail('Missing openspec/aimspec.json. Restore the original binding before retrying.');
     plan(bindingName, JSON.stringify({
       version: 1,
       strictArchive: true,
@@ -167,6 +179,7 @@ export function installAimSpec(root: string, options: { dryRun?: boolean } = {})
     }, null, 2) + '\n');
   }
 
+  if (read(root, 'openspec/config.yaml') !== undefined && read(root, 'openspec/config.yml') !== undefined) fail('Conflicting config.yaml and config.yml. Reconcile them before retrying.');
   const configName = read(root, 'openspec/config.yaml') !== undefined ? 'openspec/config.yaml'
     : read(root, 'openspec/config.yml') !== undefined ? 'openspec/config.yml' : 'openspec/config.yaml';
   const originalConfig = read(root, configName);
@@ -213,8 +226,13 @@ export function installAimSpec(root: string, options: { dryRun?: boolean } = {})
   }
   for (const trigger of triggers) if (!mergedTriggers.some(candidate => canonical(candidate) === canonical(trigger))) mergedTriggers.push(trigger);
   document.setIn(['lifecycle', 'triggers'], mergedTriggers);
-  plan(configName, document.toString());
-  plan(manifestName, JSON.stringify({ version: 1, files: fileHashes, contextHash: digest(block), actionHashes, triggerHashes: triggers.map(trigger => digest(canonical(trigger))) }, null, 2) + '\n');
+  const updated = document.toString();
+  if (originalConfig !== undefined && canonical(parseYaml(updated, configName).value) === canonical(config)) {
+    preserved.add(configName);
+  } else {
+    plan(configName, updated);
+  }
+  plan(manifestName, JSON.stringify({ version: 1, installedVersion: targetVersion, files: fileHashes, contextHash: digest(block), actionHashes, triggerHashes: triggers.map(trigger => digest(canonical(trigger))) }, null, 2) + '\n');
 
   // Complete preflight: all conflicts, file types and parents are checked before mkdir/write.
   for (const [name, write] of writes) {
@@ -223,11 +241,13 @@ export function installAimSpec(root: string, options: { dryRun?: boolean } = {})
   if (!options.dryRun) for (const [name, write] of writes) {
     const full = safePath(root, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
-    const temporary = path.join(path.dirname(full), `.aimspec-${crypto.randomUUID()}.tmp`);
-    try {
-      fs.writeFileSync(temporary, write.content, { flag: 'wx', mode: 0o644 });
-      fs.renameSync(temporary, full);
-    } finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
+    replaceFile(full, write.content, write.before);
   }
-  return { changed: [...writes.keys()].sort(), preserved: [...preserved].sort() };
+  return {
+    previousVersion: previous?.installedVersion ?? (previous ? 'legacy (unrecorded)' : null),
+    targetVersion,
+    verified: !options.dryRun,
+    changed: [...writes.keys()].sort(),
+    preserved: [...preserved].sort(),
+  };
 }
