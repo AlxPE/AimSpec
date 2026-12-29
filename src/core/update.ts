@@ -1,3 +1,4 @@
+import { workflowExecutable } from '../aimspec/references.js';
 /**
  * Update Command
  *
@@ -418,7 +419,7 @@ export class UpdateCommand {
 
     // 1. Check openspec directory exists
     if (!await FileSystemUtils.directoryExists(openspecPath)) {
-      throw new Error(`No OpenSpec directory found. Run 'openspec init' first.`);
+      throw new Error(`No OpenSpec directory found. Run '${workflowExecutable()} init' first.`);
     }
 
     // 2. Migrate OpenSpec-managed skills left in renamed tool directories
@@ -520,7 +521,7 @@ export class UpdateCommand {
             )
           );
           this.log(
-            chalk.dim(`Re-run "openspec update" and accept the move to ${migration.to}/ to resume updates.`)
+            chalk.dim(`Re-run "${workflowExecutable()} update" and accept the move to ${migration.to}/ to resume updates.`)
           );
         }
         return;
@@ -528,7 +529,7 @@ export class UpdateCommand {
       await this.syncCopilotCloudFiles(resolvedProjectPath, configuredAndNewTools);
       if (this.hasGlobalSkills) return;
       this.log(chalk.yellow('No configured tools found.'));
-      this.log(chalk.dim('Run "openspec init" to set up tools.'));
+      this.log(chalk.dim(`Run "${workflowExecutable()} init" to set up tools.`));
       return;
     }
 
@@ -934,7 +935,7 @@ export class UpdateCommand {
         } else if (isInteractive()) {
           this.log(
             chalk.dim(
-              "GitHub Copilot cloud coding-agent files are available (opt-in). Enable with 'openspec init --copilot-cloud'."
+              `GitHub Copilot cloud coding-agent files are available (opt-in). Enable with '${workflowExecutable()} init --copilot-cloud'.`
             )
           );
         }
@@ -1144,7 +1145,7 @@ export class UpdateCommand {
       this.log();
       this.log(
         chalk.yellow(
-          `Detected new ${toolNoun}: ${newToolNames.join(', ')}. Run 'openspec init' to add ${pronoun}.`
+          `Detected new ${toolNoun}: ${newToolNames.join(', ')}. Run '${workflowExecutable()} init' to add ${pronoun}.`
         )
       );
     }
@@ -1189,7 +1190,7 @@ export class UpdateCommand {
     const extraWorkflows = installedWorkflows.filter((w) => !profileSet.has(w));
 
     if (extraWorkflows.length > 0) {
-      this.log(chalk.dim(`Note: ${extraWorkflows.length} extra ${extraWorkflows.length === 1 ? 'workflow' : 'workflows'} not in profile (use \`openspec config profile\` to manage)`));
+      this.log(chalk.dim(`Note: ${extraWorkflows.length} extra ${extraWorkflows.length === 1 ? 'workflow' : 'workflows'} not in profile (use \`${workflowExecutable()} config profile\` to manage)`));
       return true;
     }
     return false;
@@ -1215,7 +1216,7 @@ export class UpdateCommand {
     const label = missing.length === 1 ? 'workflow' : 'workflows';
     const pronoun = missing.length === 1 ? 'it' : 'them';
     this.log(chalk.dim(`Note: Your custom profile is missing ${missing.length} core ${label}: ${missing.join(', ')}`));
-    this.log(chalk.dim(`Run \`openspec config profile\` to add ${pronoun}, or \`openspec config profile core\` to use the core set.`));
+    this.log(chalk.dim(`Run \`${workflowExecutable()} config profile\` to add ${pronoun}, or \`${workflowExecutable()} config profile core\` to use the core set.`));
     return true;
   }
 

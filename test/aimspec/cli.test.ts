@@ -38,7 +38,10 @@ describe('real AimSpec executable',()=>{
   run(path.join(root,'nested'),['review','record','sample-change']);run(path.join(root,'nested'),['review','check','sample-change']);
   const bindingBefore=fs.readFileSync(path.join(root,'openspec/aimspec.json'),'utf8');
   const dry=run(root,['update','--dry-run','--json']);expect(()=>JSON.parse(dry.stdout)).not.toThrow();
-  run(root,['update','--force']);expect(fs.readFileSync(path.join(root,'openspec/aimspec.json'),'utf8')).toBe(bindingBefore);
+  fs.mkdirSync(path.join(root,'.claude'),{recursive:true});
+  const updated=run(root,['update','--force']);
+  expect(updated.stdout).not.toMatch(/\bopenspec (?:init|update|config)\b/);
+  expect(fs.readFileSync(path.join(root,'openspec/aimspec.json'),'utf8')).toBe(bindingBefore);
   run(root,['review','check','sample-change']);
  });
  it('uses the installed executable in success, blocked and human workflow output',()=>{

@@ -176,9 +176,10 @@ describe('AimSpec project extension installer', () => {
     const config = 'openspec/config.yaml';
     const prior = 'schema: spec-driven\ncontext: Custom instructions.\n';
     f.write(config, prior);
+    const target = path.join(fs.realpathSync(f.root), config);
     const rename = fs.renameSync;
     const spy = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
-      if (to === path.join(f.root, config)) throw Object.assign(new Error('Read-only target'), { code: 'EACCES' });
+      if (to === target) throw Object.assign(new Error('Read-only target'), { code: 'EACCES' });
       rename(from, to);
     });
     try {
