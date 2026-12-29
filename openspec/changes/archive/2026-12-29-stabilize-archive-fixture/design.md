@@ -1,0 +1,1 @@
+Use the existing stable-fixture helper before each archive. It checks metadata after initial writes on synced storage. Preserve the runtime race checks and all assertions. The diagnostic identified a fingerprint mismatch, but its exact source was not observed.
