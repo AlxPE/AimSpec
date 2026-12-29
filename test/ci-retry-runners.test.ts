@@ -11,7 +11,7 @@ const run = {
 };
 const url = `repos/${repo}/actions/runs/42`;
 const missed = {
-  id: 1, name: 'Test (macos-bash 1/2)', runner_id: 0, status: 'completed', conclusion: 'cancelled', steps: [],
+  id: 1, name: 'Test (macos-bash)', runner_id: 0, status: 'completed', conclusion: 'cancelled', steps: [],
 };
 const summary = {
   id: 3, name: 'All checks passed', status: 'completed', conclusion: 'failure',
@@ -114,9 +114,18 @@ describe('CI triggers and privileges', () => {
     const runner = job['runs-on'];
     expect(runner).toContain("matrix.os == 'macos-latest'");
     expect(runner).toContain("github.event_name == 'pull_request'");
-    expect(runner).toContain("github.run_attempt == 2 && matrix.shard == '1/2'");
-    expect(runner).toContain("github.run_attempt != 2 && matrix.shard == '2/2'");
-    expect(entries.filter((e: any) => e.os === 'macos-latest').map((e: any) => e.shard)).toEqual(['1/2', '2/2']);
+    expect(runner).toContain("github.run_attempt != 2");
+    expect(runner).toContain("github.run_attempt == 2");
+    const mac = entries.filter((entry: any) => entry.os === 'macos-latest');
+    expect(mac).toHaveLength(1);
+    expect(mac[0]).toMatchObject({ node: '22.20.0', label: 'macos-bash' });
+    expect(mac[0]).not.toHaveProperty('shard');
+    expect(mac[0]).not.toHaveProperty('suite');
+    const weekly = ci.jobs['weekly-macos-intel'];
+    expect(weekly.if).toBe("github.event_name == 'schedule'");
+    expect(weekly['runs-on']).toBe('macos-15-intel');
+    expect(weekly.steps.map((step: any) => step.run)).toContain('pnpm test');
+    expect(ci.jobs['required-checks'].needs).toContain('weekly-macos-intel');
     expect(runner).toContain("'macos-15-intel' || matrix.os");
   });
 
