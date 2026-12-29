@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -169,6 +169,28 @@ describe('AimSpec project extension installer', () => {
     const conflicting = f.snapshot();
     expect(() => installAimSpec(f.root)).toThrow(/trigger conflicts/);
     expect(f.snapshot()).toEqual(conflicting);
+  });
+
+  it('resumes after an interrupted config replacement without losing the original bytes', () => {
+    const f = fixture();
+    const config = 'openspec/config.yaml';
+    const prior = 'schema: spec-driven\ncontext: Custom instructions.\n';
+    f.write(config, prior);
+    const rename = fs.renameSync;
+    const spy = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (to === path.join(f.root, config)) throw Object.assign(new Error('Read-only target'), { code: 'EACCES' });
+      rename(from, to);
+    });
+    try {
+      expect(() => installAimSpec(f.root, { version: '0.2.1' })).toThrow('Read-only target');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(f.read(config)).toBe(prior);
+    expect(Object.keys(f.snapshot()).some(file => file.endsWith('.tmp'))).toBe(false);
+    installAimSpec(f.root, { version: '0.2.1' });
+    expect(parse(f.read(config)).context).toContain('Custom instructions.');
+    expect(installAimSpec(f.root, { version: '0.2.1' }).changed).toEqual([]);
   });
 
   it('protects missing bindings, missing documents and unsupported downgrades', () => {

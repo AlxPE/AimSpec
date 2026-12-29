@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -5,7 +6,7 @@ import { execFileSync, spawnSync } from 'child_process';
 
 describe('top-level show command', () => {
   const projectRoot = process.cwd();
-  const testDir = path.join(projectRoot, 'test-show-command-tmp');
+  const testDir = path.join(os.tmpdir(), 'test-show-command-tmp');
   const changesDir = path.join(testDir, 'openspec', 'changes');
   const specsDir = path.join(testDir, 'openspec', 'specs');
   const openspecBin = path.join(projectRoot, 'bin', 'openspec.js');

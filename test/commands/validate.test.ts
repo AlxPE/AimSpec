@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -5,7 +6,7 @@ import { runCLI } from '../helpers/run-cli.js';
 
 describe('top-level validate command', () => {
   const projectRoot = process.cwd();
-  const testDir = path.join(projectRoot, 'test-validate-command-tmp');
+  const testDir = path.join(os.tmpdir(), 'test-validate-command-tmp');
   const changesDir = path.join(testDir, 'openspec', 'changes');
   const specsDir = path.join(testDir, 'openspec', 'specs');
 
@@ -210,7 +211,7 @@ describe('top-level validate command', () => {
   });
 
   it('includes a sole proposal-less change in --all (not "No items found") (#1182)', async () => {
-    const isoRoot = path.join(projectRoot, 'test-validate-iso-tmp');
+    const isoRoot = path.join(os.tmpdir(), 'test-validate-iso-tmp');
     const isoChanges = path.join(isoRoot, 'openspec', 'changes');
     const deltaDir = path.join(isoChanges, 'only', 'specs', 'alpha');
     await fs.mkdir(deltaDir, { recursive: true });

@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -8,7 +9,7 @@ import { execFileSync } from 'child_process';
 
 describe('change validate (interactive behavior)', () => {
   const projectRoot = process.cwd();
-  const testDir = path.join(projectRoot, 'test-change-validate-tmp');
+  const testDir = path.join(os.tmpdir(), 'test-change-validate-tmp');
   const changesDir = path.join(testDir, 'openspec', 'changes');
   const bin = path.join(projectRoot, 'bin', 'openspec.js');
 
