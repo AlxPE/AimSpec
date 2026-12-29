@@ -38,3 +38,10 @@ AimSpec SHALL protect customized project instructions during native setup and up
 #### Scenario: Customized legacy block
 - **WHEN** an instruction file contains an edited legacy marker block
 - **THEN** initialization, preview and forced update identify the conflict without deleting or rewriting the file
+
+### Requirement: Installed executable guidance
+Generated AimSpec guidance SHALL direct users to the installed executable.
+
+#### Scenario: Update and help
+- **WHEN** an adopting project installs or upgrades its workflow
+- **THEN** help references and update instructions use aimspec and retain native skill names

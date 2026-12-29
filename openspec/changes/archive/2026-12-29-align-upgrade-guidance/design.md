@@ -1,0 +1,3 @@
+Keep the user's spoken aliases and skill names. Translate only executable guidance. Preserve historical exact hashes per relative path. Limit the allowed upgrade differences to the affected files and require the preview to identify each one.
+
+The generated help edit also changed the router skill because the native generator tracks reference content. The first historical run refused that unrecognized router, as intended. Record the released router hashes and allow only planned changes to those files. All four direct upgrade paths, the sequential path, 106 focused tests, build, lint and type checks passed.

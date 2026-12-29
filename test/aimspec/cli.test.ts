@@ -25,6 +25,9 @@ describe('real AimSpec executable',()=>{
   const root=fixture();run(root,['init','--tools','codex','--scope','project']);
   const skill=fs.readFileSync(path.join(root,'.agents/skills/openspec-apply-change/SKILL.md'),'utf8');expect(skill).toContain('aimspec instructions apply');expect(skill).toContain('Bash(aimspec:*)');
   expect(skill).not.toContain('openspec instructions apply');
+  const skills=path.join(root,'.agents/skills');
+  expect(fs.readFileSync(path.join(skills,'openspec-update-change/SKILL.md'),'utf8')).toContain('aimspec update CLI');
+  expect(fs.readFileSync(path.join(skills,'openspec/references/answers.md'),'utf8')).toContain('aimspec <command> --help');
   fs.mkdirSync(path.join(root,'docs'));fs.writeFileSync(path.join(root,'docs/PRD.md'),'# Product\nFR-1: Inspect a catalog.');run(root,['configure','--prd','docs/PRD.md']);
   const selected=JSON.parse(run(root,['specialists','--stage','apply','--risk','high','--json']).stdout);expect(selected.roles.map((r:any)=>r.id)).toEqual(['engineering','review']);
   run(root,['new','change','sample-change']);

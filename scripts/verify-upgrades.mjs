@@ -106,7 +106,10 @@ export async function verifyUpgrades(file, scratch) {
     for (const [name, digest] of Object.entries(before)) {
       if (planned.has(name) && (name === path.join('openspec', 'config.yaml') ||
           name.startsWith(path.join('openspec', 'extensions', 'aimspec') + path.sep) ||
-          name === path.join('.agents', 'skills', 'openspec-archive-change', 'SKILL.md'))) continue;
+          name === path.join('.agents', 'skills', 'openspec-archive-change', 'SKILL.md') ||
+          name === path.join('.agents', 'skills', 'openspec-update-change', 'SKILL.md') ||
+          name === path.join('.agents', 'skills', 'openspec', 'SKILL.md') ||
+          name === path.join('.agents', 'skills', 'openspec', 'references', 'answers.md'))) continue;
       assert.equal(after[name], digest, name);
     }
     assert.deepEqual(Object.keys(after).sort(), Object.keys(before).sort());
